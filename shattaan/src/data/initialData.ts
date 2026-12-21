@@ -1,4 +1,4 @@
-import { Product, Category, Customer, Order, Review, DiscountCode } from '../types';
+import { Product, Category, Review, DiscountCode } from '../types';
 
 export const INITIAL_CATEGORIES: Category[] = [
   {
@@ -76,9 +76,9 @@ export const INITIAL_PRODUCTS: Product[] = [
     subcategory: 'Bags & Luggage',
     tags: ['Best Seller', 'Full-Grain', 'Handcrafted', 'Travel'],
     images: [
-      'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=1200&q=80',
-      'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=1200&q=80',
-      'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=1200&q=80'
+      '/products/shattaan-obsidian-front.png',
+      '/products/shattaan-obsidian-side.png',
+      '/products/shattaan-obsidian-detail.png'
     ],
     isFeatured: true,
     isTrending: true,
@@ -513,7 +513,7 @@ export const INITIAL_REVIEWS: Review[] = [
     author: 'Elena Rostova',
     rating: 5,
     title: 'Flawless craftsmanship & fast delivery',
-    comment: 'Ordered for my partner’s milestone birthday. Arrived impeccably boxed with cloth dust bag. The custom monogram detailing and shoe compartment made this a home run.',
+    comment: 'Ordered for my partnerâ€™s milestone birthday. Arrived impeccably boxed with cloth dust bag. The custom monogram detailing and shoe compartment made this a home run.',
     date: '2026-02-20',
     verifiedPurchase: true,
     helpfulCount: 17
@@ -562,225 +562,5 @@ export const INITIAL_DISCOUNT_CODES: DiscountCode[] = [
     value: 50,
     minPurchase: 250,
     description: '$50 instant store credit on orders over $250'
-  }
-];
-
-export const SAMPLE_CUSTOMER: Customer = {
-  id: 'cust-8821',
-  name: 'Marcus Sterling',
-  email: 'shattaan.1@gmail.com',
-  phone: '+1 (555) 234-8900',
-  joinedDate: '2025-11-14',
-  totalOrders: 4,
-  totalSpent: 3420,
-  status: 'vip',
-  defaultAddress: {
-    fullName: 'Marcus Sterling',
-    addressLine1: '742 Evergreen Promenade, Penthouse 4B',
-    addressLine2: 'Skyline Residences',
-    city: 'New York',
-    state: 'NY',
-    postalCode: '10001',
-    country: 'United States',
-    phone: '+1 (555) 234-8900'
-  }
-};
-
-export const INITIAL_ORDERS: Order[] = [
-  {
-    id: 'ord-10091',
-    orderNumber: 'SHT-2026-10091',
-    date: '2026-02-27T18:30:00Z',
-    customer: {
-      id: 'cust-8821',
-      name: 'Marcus Sterling',
-      email: 'shattaan.1@gmail.com',
-      phone: '+1 (555) 234-8900',
-      shippingAddress: {
-        fullName: 'Marcus Sterling',
-        addressLine1: '742 Evergreen Promenade, Penthouse 4B',
-        city: 'New York',
-        state: 'NY',
-        postalCode: '10001',
-        country: 'United States',
-        phone: '+1 (555) 234-8900'
-      }
-    },
-    items: [
-      {
-        productId: 'sht-001',
-        title: 'Shattaan Obsidian Weekender Duffle',
-        price: 680,
-        image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=600&q=80',
-        selectedColor: 'Obsidian Black',
-        selectedSize: '45L Carry-On',
-        quantity: 1
-      },
-      {
-        productId: 'sht-007',
-        title: 'Shattaan Minimalist Bifold Wallet with RFID Shield',
-        price: 135,
-        image: 'https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=600&q=80',
-        selectedColor: 'Jet Black',
-        quantity: 1
-      }
-    ],
-    subtotal: 815,
-    discount: 81.5,
-    appliedPromoCode: 'WELCOME10',
-    shippingFee: 0,
-    tax: 58.68,
-    total: 792.18,
-    paymentMethod: 'Credit Card (•••• 4242)',
-    paymentStatus: 'paid',
-    fulfillmentStatus: 'processing',
-    trackingNumber: 'DHL-EXP-9948201',
-    trackingCarrier: 'DHL Express',
-    estimatedDeliveryDate: '2026-03-04',
-    notes: 'Please leave with building concierge on delivery.'
-  },
-  {
-    id: 'ord-10084',
-    orderNumber: 'SHT-2026-10084',
-    date: '2026-02-14T11:15:00Z',
-    customer: {
-      name: 'Victoria Thorne',
-      email: 'v.thorne@luxurygroup.co.uk',
-      phone: '+44 20 7946 0912',
-      shippingAddress: {
-        fullName: 'Victoria Thorne',
-        addressLine1: '14 Mayfair Gardens, Suite 3',
-        city: 'London',
-        state: 'Greater London',
-        postalCode: 'W1K 6ZA',
-        country: 'United Kingdom',
-        phone: '+44 20 7946 0912'
-      }
-    },
-    items: [
-      {
-        productId: 'sht-002',
-        title: 'Monolith Automatic Field Chronograph 41mm',
-        price: 1450,
-        image: 'https://images.unsplash.com/photo-1524592094714-0f0654e20314?auto=format&fit=crop&w=600&q=80',
-        selectedColor: 'Stealth Black',
-        selectedSize: '41mm Case',
-        quantity: 1
-      }
-    ],
-    subtotal: 1450,
-    discount: 0,
-    shippingFee: 0,
-    tax: 116.00,
-    total: 1566.00,
-    paymentMethod: 'Apple Pay',
-    paymentStatus: 'paid',
-    fulfillmentStatus: 'delivered',
-    trackingNumber: 'FDX-773019482',
-    trackingCarrier: 'FedEx Priority International',
-    estimatedDeliveryDate: '2026-02-18'
-  },
-  {
-    id: 'ord-10076',
-    orderNumber: 'SHT-2026-10076',
-    date: '2026-01-29T14:40:00Z',
-    customer: {
-      name: 'Julian Beauchamp',
-      email: 'j.beauchamp@paris.fr',
-      phone: '+33 1 42 68 55 00',
-      shippingAddress: {
-        fullName: 'Julian Beauchamp',
-        addressLine1: '28 Rue du Faubourg Saint-Honoré',
-        city: 'Paris',
-        state: 'Île-de-France',
-        postalCode: '75008',
-        country: 'France',
-        phone: '+33 1 42 68 55 00'
-      }
-    },
-    items: [
-      {
-        productId: 'sht-005',
-        title: 'Nocturne Oud & Smoked Vetiver Extrait (100ml)',
-        price: 240,
-        image: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=600&q=80',
-        selectedColor: 'Amber Smoked Flacon',
-        selectedSize: '100ml Flacon',
-        quantity: 2
-      }
-    ],
-    subtotal: 480,
-    discount: 96,
-    appliedPromoCode: 'SHATTAAN20',
-    shippingFee: 0,
-    tax: 38.40,
-    total: 422.40,
-    paymentMethod: 'PayPal',
-    paymentStatus: 'paid',
-    fulfillmentStatus: 'delivered',
-    trackingNumber: 'COL-330198244FR',
-    trackingCarrier: 'Colissimo International',
-    estimatedDeliveryDate: '2026-02-02'
-  }
-];
-
-export const INITIAL_CUSTOMERS: Customer[] = [
-  SAMPLE_CUSTOMER,
-  {
-    id: 'cust-8822',
-    name: 'Victoria Thorne',
-    email: 'v.thorne@luxurygroup.co.uk',
-    phone: '+44 20 7946 0912',
-    joinedDate: '2025-12-03',
-    totalOrders: 2,
-    totalSpent: 2180,
-    status: 'vip',
-    defaultAddress: {
-      fullName: 'Victoria Thorne',
-      addressLine1: '14 Mayfair Gardens, Suite 3',
-      city: 'London',
-      state: 'Greater London',
-      postalCode: 'W1K 6ZA',
-      country: 'United Kingdom',
-      phone: '+44 20 7946 0912'
-    }
-  },
-  {
-    id: 'cust-8823',
-    name: 'Julian Beauchamp',
-    email: 'j.beauchamp@paris.fr',
-    phone: '+33 1 42 68 55 00',
-    joinedDate: '2026-01-18',
-    totalOrders: 1,
-    totalSpent: 422,
-    status: 'active',
-    defaultAddress: {
-      fullName: 'Julian Beauchamp',
-      addressLine1: '28 Rue du Faubourg Saint-Honoré',
-      city: 'Paris',
-      state: 'Île-de-France',
-      postalCode: '75008',
-      country: 'France',
-      phone: '+33 1 42 68 55 00'
-    }
-  },
-  {
-    id: 'cust-8824',
-    name: 'Daisuke Tanaka',
-    email: 'tanaka.d@tokyo-design.jp',
-    phone: '+81 3 5555 0143',
-    joinedDate: '2026-02-08',
-    totalOrders: 1,
-    totalSpent: 520,
-    status: 'active',
-    defaultAddress: {
-      fullName: 'Daisuke Tanaka',
-      addressLine1: 'Minato-ku, Roppongi 6-10-1',
-      city: 'Tokyo',
-      state: 'Tokyo',
-      postalCode: '106-6108',
-      country: 'Japan',
-      phone: '+81 3 5555 0143'
-    }
   }
 ];

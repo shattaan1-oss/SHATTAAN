@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Link from 'next/link';
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -8,22 +9,52 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [email, setEmail] = useState("shattaan.1@gmail.com");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [verificationMessage, setVerificationMessage] = useState("");
+  const [isResending, setIsResending] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+
+  async function resendVerification() {
+    setError("");
+    setVerificationMessage("");
+    setIsResending(true);
+    try {
+      const response = await fetch('/api/auth/resend-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Request could not be completed.');
+      setVerificationMessage(result.message);
+    } catch (resendError) {
+      setError(resendError instanceof Error ? resendError.message : 'Request could not be completed.');
+    } finally {
+      setIsResending(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setError("");
+    setVerificationMessage("");
     setIsLoading(true);
 
-    const result = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
+    let result;
+    try {
+      result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
+    } catch {
+      setError("Sign-in is temporarily unavailable.");
+      setIsLoading(false);
+      return;
+    }
 
     if (!result || result.error) {
       setError("Invalid email or password.");
@@ -32,8 +63,11 @@ export default function LoginPage() {
     }
 
     const callbackUrl = searchParams.get("callbackUrl");
+    const destination = callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//")
+      ? callbackUrl
+      : "/account";
 
-    router.push(callbackUrl || "/admin");
+    router.push(destination);
     router.refresh();
   }
 
@@ -47,12 +81,15 @@ export default function LoginPage() {
             </p>
 
             <h1 className="text-3xl font-semibold">
-              Administrator Login
+              Sign in to your account
             </h1>
 
             <p className="mt-3 text-sm text-white/60">
-              Sign in to manage your SHATTAAN marketplace.
+              Access your profile and order history.
             </p>
+            {searchParams.get('verification') === 'required' && (
+              <p role="status" className="mt-3 text-sm text-amber-200">Verify your email to access customer account features.</p>
+            )}
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -113,6 +150,15 @@ export default function LoginPage() {
               {isLoading ? "Signing in..." : "Sign in"}
             </button>
           </form>
+
+          {email && <button type="button" onClick={resendVerification} disabled={isResending} className="mt-4 w-full text-sm text-white/70 underline disabled:opacity-50">
+            {isResending ? 'Requesting…' : 'Resend verification email'}
+          </button>}
+          {verificationMessage && <p role="status" className="mt-3 text-center text-sm text-emerald-200">{verificationMessage}</p>}
+
+          <p className="mt-6 text-center text-sm text-white/60">
+            New to SHATTAAN? <Link href="/account/register" className="text-white underline">Create an account</Link>
+          </p>
 
           <button
             type="button"

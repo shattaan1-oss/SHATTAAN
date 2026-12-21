@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useStore } from '../../context/StoreContext';
-import { Product, Order, Customer } from '../../types';
+import { Product, Order, Customer, ProductColor } from '../../types';
 import {
   LayoutDashboard,
   Package,
@@ -79,6 +79,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [imagesInput, setImagesInput] = useState('');
   const [isFeatured, setIsFeatured] = useState(false);
   const [tagsInput, setTagsInput] = useState('');
+  const [colors, setColors] = useState<ProductColor[]>([]);
 
   // Search & Filter in Admin
   const [productSearch, setProductSearch] = useState('');
@@ -103,6 +104,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setImagesInput('https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=800&q=80');
     setIsFeatured(false);
     setTagsInput('Luxury, New Arrival, Limited Edition');
+    setColors([]);
     setIsProductModalOpen(true);
   };
 
@@ -118,6 +120,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setImagesInput(product.images.join('\n'));
     setIsFeatured(product.isFeatured);
     setTagsInput(product.tags.join(', '));
+    setColors((product.colors ?? []).map((color) => ({ ...color, images: color.images ?? [] })));
     setIsProductModalOpen(true);
   };
 
@@ -147,6 +150,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         images: images.length > 0 ? images : ['https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=800&q=80'],
         isFeatured,
         tags,
+        colors,
       });
     } else {
       const generatedSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -166,6 +170,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         reviewCount: 0,
         isFeatured,
         tags,
+        colors,
       });
     }
 
@@ -364,7 +369,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div key={o.id} className="py-3 flex items-center justify-between text-xs">
                     <div>
                       <span className="font-mono font-bold text-stone-950 block">{o.orderNumber}</span>
-                      <span className="text-stone-500">{o.customer.name} • {o.items.length} items</span>
+                      <span className="text-stone-500">{o.customer.name} Ã¢â‚¬Â¢ {o.items.length} items</span>
                     </div>
                     <div className="text-right">
                       <span className="font-extrabold text-stone-950 block">{formatPrice(o.total)}</span>
@@ -647,9 +652,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           className="px-2.5 py-1 text-xs font-bold rounded-lg border border-stone-300 bg-white focus:outline-none focus:border-stone-900 cursor-pointer"
                         >
                           <option value="pending">Pending</option>
-                          <option value="processing">Processing (In Vault)</option>
-                          <option value="shipped">Shipped (In Transit)</option>
-                          <option value="delivered">Delivered</option>
+                          <option value="processing" disabled={order.paymentStatus !== 'paid'}>Processing (In Vault)</option>
+                          <option value="shipped" disabled={order.paymentStatus !== 'paid'}>Shipped (In Transit)</option>
+                          <option value="delivered" disabled={order.paymentStatus !== 'paid'}>Delivered</option>
                           <option value="cancelled">Cancelled</option>
                         </select>
                       </td>
@@ -697,7 +702,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <tr key={c.id} className="hover:bg-stone-50/60 transition-colors">
                     <td className="py-3 px-4 font-bold text-stone-950">{c.name}</td>
                     <td className="py-3 px-4 font-mono text-stone-600">{c.email}</td>
-                    <td className="py-3 px-4 font-mono text-stone-600">{c.phone || '—'}</td>
+                    <td className="py-3 px-4 font-mono text-stone-600">{c.phone || 'Ã¢â‚¬â€'}</td>
                     <td className="py-3 px-4 text-stone-500">{c.joinedDate}</td>
                     <td className="py-3 px-4 font-bold">{c.totalOrders} purchases</td>
                     <td className="py-3 px-4 text-right font-extrabold text-stone-950">
@@ -912,6 +917,74 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 />
               </div>
 
+              <div className="space-y-4 rounded-2xl border border-stone-200 bg-stone-50 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h4 className="font-bold text-stone-900">Color Variants</h4>
+                    <p className="text-xs text-stone-500">Manage colors and their individual product galleries.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setColors((current) => [...current, { name: "", hex: "#000000", inStock: true, images: [] }])}
+                    className="px-3 py-2 bg-stone-950 text-white rounded-lg text-sm font-bold"
+                  >
+                    + Add Color
+                  </button>
+                </div>
+
+                {colors.length === 0 && (
+                  <p className="text-sm text-stone-500 py-3">No color variants added yet. Add a color to create a dedicated image gallery for it.</p>
+                )}
+
+                {colors.map((color, index) => (
+                  <div key={index} className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <input
+                        type="text"
+                        value={color.name}
+                        onChange={(e) => setColors((current) => current.map((item, i) => i === index ? { ...item, name: e.target.value } : item))}
+                        placeholder="Color name (e.g. Cognac Saddle)"
+                        className="min-w-0 flex-1 px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:border-stone-900"
+                      />
+                      <input
+                        type="color"
+                        value={color.hex || "#000000"}
+                        onChange={(e) => setColors((current) => current.map((item, i) => i === index ? { ...item, hex: e.target.value } : item))}
+                        aria-label="Choose color swatch"
+                        className="w-12 h-10 p-1 border border-stone-300 rounded-lg cursor-pointer"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setColors((current) => current.filter((_, i) => i !== index))}
+                        className="px-3 py-2 text-red-700 border border-red-200 rounded-lg text-sm font-semibold"
+                      >
+                        Remove
+                      </button>
+                    </div>
+
+                    <label className="flex items-center gap-2 text-sm font-medium text-stone-700">
+                      <input
+                        type="checkbox"
+                        checked={color.inStock}
+                        onChange={(e) => setColors((current) => current.map((item, i) => i === index ? { ...item, inStock: e.target.checked } : item))}
+                        className="w-4 h-4 accent-stone-900"
+                      />
+                      Available for purchase
+                    </label>
+
+                    <div>
+                      <label className="block text-sm font-bold text-stone-700 mb-1">Images for {color.name || "this color"} (one URL per line)</label>
+                      <textarea
+                        rows={3}
+                        value={(color.images ?? []).join("\n")}
+                        onChange={(e) => setColors((current) => current.map((item, i) => i === index ? { ...item, images: e.target.value.split("\n").map((url) => url.trim()).filter(Boolean) } : item))}
+                        placeholder={"https://example.com/color-front.jpg\nhttps://example.com/color-side.jpg"}
+                        className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-lg font-mono text-xs focus:outline-none focus:border-stone-900"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
               <div>
                 <label className="block font-bold text-stone-800 mb-1">Tags (Comma-separated)</label>
                 <input

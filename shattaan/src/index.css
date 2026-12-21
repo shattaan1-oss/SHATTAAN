@@ -34,11 +34,19 @@
   background: #8F8574;
 }
 
-/* Print Styles */
+/* SHATTAAN Compact A5 Receipt */
+@page {
+  size: A5 portrait;
+  margin: 8mm;
+}
+
 @media print {
+  html,
   body {
     background: #ffffff !important;
-    color: #000000 !important;
+    color: #211f1b !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   header,
@@ -53,9 +61,117 @@
     margin: 0 !important;
   }
 
-  .print-receipt-container {
+  .print-order-page {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    zoom: 1 !important;
+    color: #211f1b !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 9pt !important;
+  }
+
+  /* Print only the receipt, not the website confirmation or timeline */
+  .print-order-page > :not(.print-receipt-container) {
+    display: none !important;
+  }
+
+  .print-order-page .print-receipt-container {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 6mm !important;
+    background: #ffffff !important;
+    color: #211f1b !important;
+    border: 1px solid #d8c9a7 !important;
+    border-radius: 2mm !important;
     box-shadow: none !important;
-    border: 1px solid #e5e7eb !important;
     break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-order-page .print-receipt-container::before {
+    content: "SHATTAAN  |  ORDER RECEIPT";
+    display: block;
+    padding-bottom: 3mm;
+    margin-bottom: 4mm;
+    border-bottom: 1px solid #b69a62;
+    color: #211f1b;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 15pt;
+    font-weight: bold;
+    letter-spacing: 0.12em;
+    text-align: center;
+  }
+
+  .print-order-page .print-receipt-container h3 {
+    color: #211f1b !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 10pt !important;
+    letter-spacing: 0.04em;
+  }
+
+  .print-order-page .print-receipt-container .py-4 {
+    padding-top: 2.5mm !important;
+    padding-bottom: 2.5mm !important;
+  }
+
+  .print-order-page .print-receipt-container img {
+    width: 16mm !important;
+    height: 16mm !important;
+    max-height: 16mm !important;
+    object-fit: contain !important;
+    border-radius: 2mm !important;
+  }
+
+  .print-order-page .print-receipt-container .p-4 {
+    padding: 3mm !important;
+  }
+
+  .print-order-page .print-receipt-container .pt-4 {
+    padding-top: 2.5mm !important;
+  }
+
+  .print-order-page .print-receipt-container .gap-4 {
+    gap: 3mm !important;
+  }
+
+  .print-order-page .print-receipt-container .space-y-6 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 3mm !important;
+  }
+
+  .print-order-page .print-receipt-container .space-y-2 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 1mm !important;
+  }
+
+  .print-order-page .print-receipt-container .text-lg {
+    font-size: 12pt !important;
+  }
+
+  .print-order-page .print-receipt-container .text-base {
+    font-size: 9pt !important;
+  }
+
+  .print-order-page .print-receipt-container .text-sm {
+    font-size: 8pt !important;
+  }
+
+  .print-order-page .print-receipt-container .text-xs {
+    font-size: 7.5pt !important;
+  }
+
+  .print-order-page .print-receipt-container .text-\[11px\],
+  .print-order-page .print-receipt-container .text-\[10px\] {
+    font-size: 7pt !important;
+  }
+
+  .print-order-page .print-receipt-container .rounded-2xl,
+  .print-order-page .print-receipt-container .rounded-xl {
+    border-radius: 2mm !important;
+  }
+
+  .print-order-page .print-receipt-container * {
+    overflow-wrap: anywhere;
   }
 }

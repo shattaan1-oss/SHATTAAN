@@ -100,35 +100,9 @@ export const CartView: React.FC = () => {
         </button>
       </div>
 
-      {/* Free Shipping Alert Banner */}
-      {!hasPhysicalItems ? (
-        <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs text-stone-700 flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
-          <span>
-            <strong className="text-stone-950">Complimentary Electronic Delivery:</strong> All digital deliverables in your bag receive $0.00 complimentary shipping.
-          </span>
-        </div>
-      ) : amountUntilFreeShipping > 0 ? (
-        <div className="p-4 rounded-2xl bg-stone-100 border border-stone-200 text-xs text-stone-700 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Truck className="w-4 h-4 text-stone-900" />
-            <span>
-              Add <strong className="text-stone-950">{formatPrice(amountUntilFreeShipping)}</strong> more to unlock complimentary global express shipping.
-            </span>
-          </div>
-          <Link
-            href="/shop"
-            className="font-bold text-stone-950 hover:underline"
-          >
-            Browse More →
-          </Link>
-        </div>
-      ) : (
-        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2 font-bold">
-          <Truck className="w-4 h-4 text-emerald-600" />
-          <span>Complimentary insured courier delivery applied to your order!</span>
-        </div>
-      )}
+      <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
+        Test checkout only. Stripe will recalculate item prices in USD. Promotions, shipping, and tax are not included.
+      </div>
 
       {/* Main Grid: Items + Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
@@ -243,11 +217,13 @@ export const CartView: React.FC = () => {
                     type="text"
                     value={promoCodeInput}
                     onChange={(e) => setPromoCodeInput(e.target.value)}
-                    placeholder="Enter code (e.g. WELCOME10)"
+                    placeholder="Promotional codes temporarily disabled"
+                    disabled
                     className="flex-1 px-3.5 py-2.5 text-xs bg-white border border-stone-300 rounded-xl uppercase tracking-wider focus:outline-none focus:border-stone-900"
                   />
                   <button
                     type="submit"
+                    disabled
                     className="px-4 py-2.5 bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold rounded-xl transition-colors shrink-0"
                   >
                     Apply
@@ -279,15 +255,15 @@ export const CartView: React.FC = () => {
               </div>
             )}
             <div className="flex justify-between">
-              <span>{hasPhysicalItems ? 'Estimated Express Delivery' : 'Digital Delivery'}</span>
-              <span>{hasPhysicalItems ? (shippingAmount === 0 ? 'FREE' : formatPrice(shippingAmount)) : 'FREE'}</span>
+              <span>Shipping</span>
+              <span>Not calculated</span>
             </div>
             <div className="flex justify-between">
-              <span>Estimated Sales Tax</span>
-              <span>{formatPrice(taxAmount)}</span>
+              <span>Tax</span>
+              <span>Not calculated</span>
             </div>
             <div className="flex justify-between pt-4 border-t border-stone-200 text-base font-extrabold text-stone-950">
-              <span>Grand Total</span>
+              <span>Item subtotal estimate</span>
               <span className="text-xl">{formatPrice(cartTotal)}</span>
             </div>
           </div>

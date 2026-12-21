@@ -14,17 +14,12 @@ OrderItem,
   AdminTab,
   CurrencyCode,
   OrderStatus,
-  PaymentStatus,
   Address
 } from '../types';
 import {
   INITIAL_PRODUCTS,
   INITIAL_CATEGORIES,
-  INITIAL_ORDERS,
-  INITIAL_CUSTOMERS,
   INITIAL_REVIEWS,
-  INITIAL_DISCOUNT_CODES,
-  SAMPLE_CUSTOMER
 } from '../data/initialData';
 
 export interface ToastMessage {
@@ -94,18 +89,12 @@ export interface StoreContextType {
 
   // Orders
   orders: Order[];
-  placeOrder: (orderData: {
-    customer: {
-      name: string;
-      email: string;
-      phone: string;
-      shippingAddress: Address;
-    };
-    paymentMethod: string;
+  createCheckoutSession: (input: {
+    shippingAddress: Address;
     notes?: string;
-  }) => Promise<Order | null>;
+    idempotencyKey: string;
+  }) => Promise<string | null>;
   updateOrderStatus: (orderId: string, status: OrderStatus, trackingNumber?: string, carrier?: string) => void;
-  updatePaymentStatus: (orderId: string, status: PaymentStatus) => void;
   recentOrder: Order | null;
   setRecentOrder: (order: Order | null) => void;
 
@@ -138,8 +127,23 @@ const CURRENCY_RATES: Record<CurrencyCode, { symbol: string; rate: number; prefi
 };
 
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
+
+const EMPTY_CUSTOMER: Customer = {
+  id: '',
+  name: '',
+  email: '',
+  phone: '',
+  joinedDate: '',
+  totalOrders: 0,
+  totalSpent: 0,
+  status: 'active',
+};
+
 export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { data: session } = useSession();
+  const sessionUserId = session?.user?.id;
+  const sessionCustomerId = session?.user?.customerId;
+  const sessionRole = session?.user?.role;
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -171,16 +175,16 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [wishlist, setWishlist] = useState<string[]>(['sht-001', 'sht-002']);
 
   // Persistence - Orders
-  const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
+  const [orders, setOrders] = useState<Order[]>([]);
 
   // Persistence - Customers
-  const [customers, setCustomers] = useState<Customer[]>(INITIAL_CUSTOMERS);
+  const [customers, setCustomers] = useState<Customer[]>([]);
 
   // Persistence - Reviews
   const [reviews, setReviews] = useState<Review[]>(INITIAL_REVIEWS);
 
   // Current User
-  const [currentUser, setCurrentUser] = useState<Customer>(SAMPLE_CUSTOMER);
+  const [currentUser, setCurrentUser] = useState<Customer>(EMPTY_CUSTOMER);
   const [recentOrder, setRecentOrder] = useState<Order | null>(null);
   const [appliedDiscount, setAppliedDiscount] = useState<DiscountCode | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -226,11 +230,6 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
             }
 
-      const savedCustomers = localStorage.getItem('shattaan_customers');
-      if (savedCustomers) {
-        setCustomers(JSON.parse(savedCustomers));
-      }
-
       const savedReviews = localStorage.getItem('shattaan_reviews');
       if (savedReviews) {
         setReviews(JSON.parse(savedReviews));
@@ -275,13 +274,20 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 // Load orders from the real PostgreSQL database
 useEffect(() => {
   if (!hasHydrated) return;
-  if (!session?.user) return;
+
+  // Clear account-scoped data immediately when the active session changes.
+  setOrders([]);
+  setRecentOrder(null);
+  if (!sessionUserId) return;
 
   let cancelled = false;
 
   const loadDatabaseOrders = async () => {
     try {
-      const response = await fetch('/api/orders/me', { cache: 'no-store' });
+      const response = await fetch(
+        sessionRole === 'ADMIN' ? '/api/admin/orders' : '/api/orders/me',
+        { cache: 'no-store' }
+      );
       if (!response.ok) {
         throw new Error(`Orders API returned ${response.status}`);
       }
@@ -293,9 +299,9 @@ useEffect(() => {
         orderNumber: order.orderNumber,
         date: order.createdAt ?? order.date ?? new Date().toISOString(),
         customer: {
-          id: order.customer?.id ?? session.user.customerId,
-          name: order.customer?.name ?? session.user.name ?? '',
-          email: order.customer?.email ?? session.user.email ?? '',
+          id: order.customer?.id ?? sessionCustomerId ?? undefined,
+          name: order.customer?.name ?? session?.user?.name ?? '',
+          email: order.customer?.email ?? session?.user?.email ?? '',
           phone: order.customer?.phone ?? '',
           shippingAddress: order.shippingAddress,
           billingAddress: order.billingAddress ?? undefined,
@@ -339,12 +345,14 @@ useEffect(() => {
   return () => {
     cancelled = true;
   };
-}, [hasHydrated, session?.user]);
+}, [hasHydrated, sessionUserId, sessionCustomerId, sessionRole, session?.user?.name, session?.user?.email]);
   // Sync to local storage only after hydration
   // Load the signed-in customer's database profile
 useEffect(() => {
   if (!hasHydrated) return;
-  if (!session?.user) return;
+
+  setCurrentUser(EMPTY_CUSTOMER);
+  if (!sessionCustomerId) return;
 
   let cancelled = false;
 
@@ -354,9 +362,7 @@ useEffect(() => {
         cache: 'no-store',
       });
 
-     if (response.status === 404) {
-  return;
-}
+      if (response.status === 404) return;
 
 if (!response.ok) {
   throw new Error(`Customer API returned ${response.status}`);
@@ -365,11 +371,29 @@ if (!response.ok) {
 const databaseCustomer = await response.json();
 
       if (!cancelled && databaseCustomer) {
-        setCurrentUser((prev) => ({
-          ...prev,
-          ...databaseCustomer,
+        const defaultAddress = databaseCustomer.addresses?.[0];
+        setCurrentUser({
+          id: databaseCustomer.id,
+          name: databaseCustomer.name,
+          email: databaseCustomer.email,
+          phone: databaseCustomer.phone,
+          joinedDate: databaseCustomer.joinedDate,
+          totalOrders: databaseCustomer.totalOrders,
           totalSpent: Number(databaseCustomer.totalSpent),
-        }));
+          status: databaseCustomer.status,
+          defaultAddress: defaultAddress
+            ? {
+                fullName: defaultAddress.fullName,
+                addressLine1: defaultAddress.addressLine1,
+                addressLine2: defaultAddress.addressLine2 ?? undefined,
+                city: defaultAddress.city,
+                state: defaultAddress.state,
+                postalCode: defaultAddress.postalCode,
+                country: defaultAddress.country,
+                phone: defaultAddress.phone,
+              }
+            : undefined,
+        });
       }
     } catch (error) {
       console.error('Failed to load database customer:', error);
@@ -381,7 +405,27 @@ const databaseCustomer = await response.json();
   return () => {
     cancelled = true;
   };
-}, [hasHydrated, session?.user]);
+}, [hasHydrated, sessionCustomerId]);
+
+  useEffect(() => {
+    if (!hasHydrated || sessionRole !== 'ADMIN') {
+      setCustomers([]);
+      return;
+    }
+
+    let cancelled = false;
+    fetch('/api/admin/customers', { cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`Customers API returned ${response.status}`);
+        return response.json();
+      })
+      .then((data: Customer[]) => {
+        if (!cancelled) setCustomers(data);
+      })
+      .catch((error) => console.error('Failed to load admin customers:', error));
+
+    return () => { cancelled = true; };
+  }, [hasHydrated, sessionUserId, sessionRole]);
 
   useEffect(() => {
     if (!hasHydrated) return;
@@ -411,15 +455,6 @@ const databaseCustomer = await response.json();
   }, [wishlist, hasHydrated]);
 
   
-  useEffect(() => {
-    if (!hasHydrated) return;
-    try {
-      localStorage.setItem('shattaan_customers', JSON.stringify(customers));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [customers, hasHydrated]);
-
   useEffect(() => {
     if (!hasHydrated) return;
     try {
@@ -648,6 +683,8 @@ const databaseCustomer = await response.json();
 
     const defaultColor = selectedColor || product.colors?.[0]?.name;
     const defaultSize = selectedSize || product.sizes?.[0];
+    const selectedColorVariant = product.colors?.find((color) => color.name === defaultColor);
+    const cartImage = selectedColorVariant?.images?.[0] || product.images?.[0] || '';
     const cartItemId = `${product.id}-${defaultColor || 'default'}-${defaultSize || 'default'}`;
 
     setCart((prevCart) => {
@@ -655,7 +692,7 @@ const databaseCustomer = await response.json();
       if (existing) {
         const nextQty = Math.min(existing.quantity + quantity, product.stock);
         return prevCart.map((item) =>
-          item.id === cartItemId ? { ...item, quantity: nextQty } : item
+          item.id === cartItemId ? { ...item, quantity: nextQty, image: cartImage } : item
         );
       } else {
         const newItem: CartItem = {
@@ -664,7 +701,7 @@ const databaseCustomer = await response.json();
           title: product.title,
           price: product.price,
           compareAtPrice: product.compareAtPrice,
-          image: product.images[0] || '',
+          image: cartImage,
           selectedColor: defaultColor,
           selectedSize: defaultSize,
           quantity: Math.min(quantity, product.stock),
@@ -737,56 +774,22 @@ const databaseCustomer = await response.json();
     return cart.length > 0 && !hasPhysicalItems;
   }, [cart, hasPhysicalItems]);
 
-  // Discount calculation
-  const discountAmount = useMemo(() => {
-    if (!appliedDiscount || cartSubtotal === 0) return 0;
-    if (appliedDiscount.minPurchase && cartSubtotal < appliedDiscount.minPurchase) {
-      return 0;
-    }
-    if (appliedDiscount.type === 'percentage') {
-      return (cartSubtotal * appliedDiscount.value) / 100;
-    }
-    return Math.min(cartSubtotal, appliedDiscount.value);
-  }, [appliedDiscount, cartSubtotal]);
+  // Promotions are disabled until they are validated and priced server-side.
+  const discountAmount = 0;
 
-  const applyDiscountCode = (inputCode: string): { success: boolean; message: string } => {
-    const clean = inputCode.trim().toUpperCase();
-    const found = INITIAL_DISCOUNT_CODES.find((d) => d.code === clean);
-    if (!found) {
-      return { success: false, message: 'Invalid promo code. Try WELCOME10 or SHATTAAN20.' };
-    }
-    if (found.minPurchase && cartSubtotal < found.minPurchase) {
-      return {
-        success: false,
-        message: `Order must be at least $${found.minPurchase} to apply ${found.code}.`,
-      };
-    }
-    setAppliedDiscount(found);
-    addToast('success', 'Promo Code Applied', `${found.code} saved you on this order.`);
-    return { success: true, message: `Code ${found.code} applied successfully!` };
-  };
+  const applyDiscountCode = (_inputCode: string): { success: boolean; message: string } => ({
+    success: false,
+    message: 'Promotional codes are temporarily unavailable during test checkout.',
+  });
 
   const removeDiscountCode = () => {
     setAppliedDiscount(null);
     addToast('info', 'Promo Removed', 'Discount code has been cleared.');
   };
 
-  const shippingAmount = useMemo(() => {
-    if (cartSubtotal === 0) return 0;
-    // Digital-only orders always have $0 shipping
-    if (!hasPhysicalItems) return 0;
-    return cartSubtotal >= freeShippingThreshold ? 0 : 25;
-  }, [cartSubtotal, freeShippingThreshold, hasPhysicalItems]);
-
-  const taxAmount = useMemo(() => {
-    const taxable = Math.max(0, cartSubtotal - discountAmount);
-    return Math.round(taxable * 0.0825 * 100) / 100; // 8.25% standard tax
-  }, [cartSubtotal, discountAmount]);
-
-  const cartTotal = useMemo(() => {
-    const afterDiscount = Math.max(0, cartSubtotal - discountAmount);
-    return afterDiscount + shippingAmount + taxAmount;
-  }, [cartSubtotal, discountAmount, shippingAmount, taxAmount]);
+  const shippingAmount = 0;
+  const taxAmount = 0;
+  const cartTotal = cartSubtotal;
 
   // Wishlist operations
   const toggleWishlist = (productId: string) => {
@@ -812,142 +815,49 @@ const databaseCustomer = await response.json();
     addToast('info', 'Wishlist Cleared', 'All saved items removed.');
   };
 
-  // Orders
-const placeOrder = async (orderData: {
-  customer: {
-    name: string;
-    email: string;
-    phone: string;
-    shippingAddress: Address;
-  };
-  paymentMethod: string;
+  // A browser can request a hosted session, but cannot create or mark an order paid.
+const createCheckoutSession = async (input: {
+  shippingAddress: Address;
   notes?: string;
-}): Promise<Order | null> => {
+  idempotencyKey: string;
+}): Promise<string | null> => {
   try {
-    const response = await fetch('/api/orders', {
+    const response = await fetch('/api/checkout/session', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'Idempotency-Key': input.idempotencyKey,
       },
       body: JSON.stringify({
-        customerId: currentUser.id,
-        customer: {
-          id: currentUser.id,
-          name: orderData.customer.name,
-          email: orderData.customer.email,
-          phone: orderData.customer.phone,
-          shippingAddress: orderData.customer.shippingAddress,
-        },
         items: cart.map((item) => ({
           productId: item.productId,
-          title: item.title,
-          price: item.price,
-          image: item.image,
           selectedColor: item.selectedColor,
           selectedSize: item.selectedSize,
           quantity: item.quantity,
         })),
-        subtotal: cartSubtotal,
-        discount: discountAmount,
-        shippingFee: shippingAmount,
-        tax: taxAmount,
-        total: cartTotal,
-        appliedPromoCode: appliedDiscount?.code,
-        paymentMethod: orderData.paymentMethod,
-        paymentStatus: 'pending',
-        fulfillmentStatus: 'processing',
-        notes: orderData.notes,
+        shippingAddress: input.shippingAddress,
+        notes: input.notes,
       }),
     });
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || 'Failed to create order.');
+      throw new Error(data.error || 'Secure checkout could not be started.');
     }
-
-    const newOrder: Order = {
-      id: data.id,
-      orderNumber: data.orderNumber,
-      date: data.createdAt ?? new Date().toISOString(),
-      customer: {
-        id: currentUser.id,
-        name: orderData.customer.name,
-        email: orderData.customer.email,
-        phone: orderData.customer.phone,
-        shippingAddress: orderData.customer.shippingAddress,
-      },
-      items: data.items.map((item: OrderItem) => ({
-        productId: item.productId,
-        title: item.title,
-        price: Number(item.price),
-        image: item.image,
-        selectedColor: item.selectedColor ?? undefined,
-        selectedSize: item.selectedSize ?? undefined,
-        quantity: item.quantity,
-        isDigital: item.isDigital ?? false,
-        downloadUrl: item.downloadUrl ?? undefined,
-      })),
-      subtotal: Number(data.subtotal),
-      discount: Number(data.discount),
-      shippingFee: Number(data.shippingFee),
-      tax: Number(data.tax),
-      total: Number(data.total),
-      appliedPromoCode: data.appliedPromoCode ?? undefined,
-      paymentMethod: data.paymentMethod,
-      paymentStatus: data.paymentStatus,
-      fulfillmentStatus: data.fulfillmentStatus,
-      trackingNumber: data.trackingNumber ?? undefined,
-      trackingCarrier: data.trackingCarrier ?? undefined,
-      estimatedDeliveryDate: data.estimatedDeliveryDate
-        ? String(data.estimatedDeliveryDate).split('T')[0]
-        : undefined,
-      notes: data.notes ?? undefined,
-    };
-
-    setProducts((prevProducts) =>
-      prevProducts.map((product) => {
-        const cartItem = cart.find((item) => item.productId === product.id);
-
-        if (!cartItem) return product;
-
-        return {
-          ...product,
-          stock: Math.max(0, product.stock - cartItem.quantity),
-        };
-      })
-    );
-
-    setOrders((prev) => [newOrder, ...prev]);
-
-    setCurrentUser((prev) => ({
-      ...prev,
-      totalOrders: prev.totalOrders + 1,
-      totalSpent: prev.totalSpent + cartTotal,
-    }));
-
-    setRecentOrder(newOrder);
-    clearCart();
-    setAppliedDiscount(null);
-
-    addToast(
-      'success',
-      'Order Created',
-      `Order ${newOrder.orderNumber} was saved successfully.`
-    );
-
-    return newOrder;
+    const checkoutUrl = new URL(data.url);
+    if (checkoutUrl.protocol !== 'https:' || checkoutUrl.hostname !== 'checkout.stripe.com') {
+      throw new Error('Secure checkout returned an invalid destination.');
+    }
+    return checkoutUrl.toString();
   } catch (error) {
-    console.error('Failed to place order:', error);
-
     addToast(
       'error',
-      'Order Failed',
+      'Checkout Unavailable',
       error instanceof Error
         ? error.message
-        : 'The order could not be created.'
+        : 'Secure checkout could not be started.'
     );
-
     return null;
   }
 };
@@ -971,13 +881,6 @@ const placeOrder = async (orderData: {
       })
     );
     addToast('success', 'Order Updated', `Order status updated to "${status.toUpperCase()}".`);
-  };
-
-  const updatePaymentStatus = (orderId: string, status: PaymentStatus) => {
-    setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, paymentStatus: status } : o))
-    );
-    addToast('info', 'Payment Updated', `Payment status changed to ${status}.`);
   };
 
   // Reviews
@@ -1013,29 +916,80 @@ const placeOrder = async (orderData: {
   };
 
   // Customer profile update
-  const updateCustomerProfile = (updates: Partial<Customer>) => {
-    setCurrentUser((prev) => ({ ...prev, ...updates }));
-    setCustomers((prev) =>
-      prev.map((c) => (c.id === currentUser.id ? { ...c, ...updates } : c))
-    );
-    addToast('success', 'Profile Updated', 'Your customer account details have been saved.');
+    // Customer profile update
+  const updateCustomerProfile = async (updates: Partial<Customer>) => {
+    try {
+      const requestedEmail = updates.email?.trim().toLowerCase();
+      const currentEmail = currentUser.email.trim().toLowerCase();
+      const emailChangeRequested = Boolean(requestedEmail && requestedEmail !== currentEmail);
+
+      if (emailChangeRequested) {
+        const emailResponse = await fetch('/api/customer/email-change', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: requestedEmail }),
+        });
+        const emailResult = await emailResponse.json();
+        if (!emailResponse.ok) {
+          throw new Error(emailResult.error || 'Failed to start email verification.');
+        }
+      }
+
+      const response = await fetch('/api/customer/me', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: updates.name,
+          email: emailChangeRequested ? currentUser.email : updates.email,
+          phone: updates.phone,
+          defaultAddress: updates.defaultAddress,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to save profile.');
+      }
+
+      setCurrentUser((prev) => ({ ...prev, ...result }));
+      setCustomers((prev) =>
+        prev.map((c) => (c.id === currentUser.id ? { ...c, ...result } : c))
+      );
+
+      addToast(
+        'success',
+        emailChangeRequested ? 'Email Change Requested' : 'Profile Updated',
+        emailChangeRequested
+          ? 'Your profile was saved. If a verification message arrives, follow it. Check spam or request another link if needed.'
+          : 'Your customer account details have been saved.'
+      );
+    } catch (error) {
+      console.error('Failed to update customer profile:', error);
+      addToast(
+        'error',
+        'Save Failed',
+        error instanceof Error ? error.message : 'Please try again.'
+      );
+    }
   };
 
   // Reset to initial sample data
   const resetToSampleData = () => {
     setProducts(INITIAL_PRODUCTS);
-    setOrders(INITIAL_ORDERS);
-    setCustomers(INITIAL_CUSTOMERS);
+    setOrders([]);
+    setCustomers([]);
+    setCurrentUser(EMPTY_CUSTOMER);
     setReviews(INITIAL_REVIEWS);
     setCart([]);
     setWishlist(['sht-001', 'sht-002']);
     localStorage.removeItem('shattaan_products');
-    localStorage.removeItem('shattaan_orders');
-    localStorage.removeItem('shattaan_customers');
     localStorage.removeItem('shattaan_reviews');
     localStorage.removeItem('shattaan_cart');
     localStorage.removeItem('shattaan_wishlist');
-    addToast('info', 'Store Reset', 'Sample products, orders, and data restored.');
+    addToast('info', 'Store Reset', 'Sample products restored; account data cleared.');
   };
 
   return (
@@ -1085,9 +1039,8 @@ const placeOrder = async (orderData: {
         isInWishlist,
         clearWishlist,
         orders,
-        placeOrder,
+        createCheckoutSession,
         updateOrderStatus,
-        updatePaymentStatus,
         recentOrder,
         setRecentOrder,
         reviews,

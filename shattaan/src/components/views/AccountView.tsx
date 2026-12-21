@@ -49,6 +49,7 @@ useEffect(() => {
     setActiveTab(saved);
   }
 }, []);
+
   const [selectedInvoiceOrder, setSelectedInvoiceOrder] = useState<Order | null>(null);
 
   // Profile Edit State
@@ -65,6 +66,18 @@ useEffect(() => {
   const [state, setState] = useState(currentUser.defaultAddress?.state || '');
   const [postalCode, setPostalCode] = useState(currentUser.defaultAddress?.postalCode || '');
   const [country, setCountry] = useState(currentUser.defaultAddress?.country || 'United States');
+
+  useEffect(() => {
+    setNameInput(currentUser.name);
+    setEmailInput(currentUser.email);
+    setPhoneInput(currentUser.phone);
+    setAddressLine1(currentUser.defaultAddress?.addressLine1 || '');
+    setAddressLine2(currentUser.defaultAddress?.addressLine2 || '');
+    setCity(currentUser.defaultAddress?.city || '');
+    setState(currentUser.defaultAddress?.state || '');
+    setPostalCode(currentUser.defaultAddress?.postalCode || '');
+    setCountry(currentUser.defaultAddress?.country || 'United States');
+  }, [currentUser]);
 
   // Filter orders for this user or all store orders for demo
   const userOrders = orders;

@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { signOut } from 'next-auth/react';
+import { signOut, useSession } from 'next-auth/react';
 import { useStore } from '../../context/StoreContext';
 import { CurrencyCode } from '../../types';
 import { motion, AnimatePresence } from 'motion/react';
@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 
 export const Header: React.FC = () => {
+  const { data: session } = useSession();
   const {
     cartCount,
     wishlist,
@@ -55,6 +56,9 @@ export const Header: React.FC = () => {
   const router = useRouter();
   const pathname = usePathname();
   const isAdmin = pathname ? pathname.startsWith('/admin') : false;
+  const isSignedIn = Boolean(session?.user);
+    const hasCustomerProfile = Boolean(session?.user?.customerId) &&
+      (session?.user?.role === 'ADMIN' || Boolean(session?.user?.emailVerifiedAt));
   const isShopAll = pathname === '/shop' && !searchQuery;
   const isCategoryActive = (slug: string) => pathname === `/shop/${slug}`;
 
@@ -412,10 +416,10 @@ export const Header: React.FC = () => {
                 className="flex items-center gap-1.5 p-1 sm:px-3 sm:py-2 rounded-full border border-stone-200 hover:border-stone-400 bg-stone-50/60 hover:bg-stone-100 transition-all text-xs font-semibold text-stone-800 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900"
               >
                 <div className="w-7 h-7 rounded-full bg-stone-900 text-amber-300 flex items-center justify-center text-xs font-bold shrink-0">
-                  {currentUser.name.charAt(0)}
+                  {currentUser.name.charAt(0) || <User className="h-4 w-4" aria-hidden="true" />}
                 </div>
                 <span className="hidden sm:inline font-medium text-stone-700 max-w-[100px] truncate">
-                  {currentUser.name.split(' ')[0]}
+                  {currentUser.name.split(' ')[0] || 'Account'}
                 </span>
                 <ChevronDown className="w-3.5 h-3.5 text-stone-400 hidden sm:inline" />
               </button>
@@ -423,14 +427,18 @@ export const Header: React.FC = () => {
               {isAccountMenuOpen && (
                 <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-2xl border border-stone-200 py-2 z-50 divide-y divide-stone-100">
                   <div className="px-4 py-3">
-                    <p className="text-xs font-bold text-stone-900">{currentUser.name}</p>
-                    <p className="text-[11px] text-stone-500 truncate">{currentUser.email}</p>
-                    <span className="inline-block mt-1.5 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-900 rounded">
-                      VIP Client Member
-                    </span>
+                    {isSignedIn ? <>
+                      <p className="text-xs font-bold text-stone-900">{session?.user?.name || currentUser.name}</p>
+                      <p className="text-[11px] text-stone-500 truncate">{session?.user?.email}</p>
+                    </> : <p className="text-xs font-bold text-stone-900">Welcome to SHATTAAN</p>}
                   </div>
 
                   <div className="py-1">
+                    {!isSignedIn && <>
+                      <Link href="/account/login" onClick={() => setIsAccountMenuOpen(false)} className="block px-4 py-2 text-xs text-stone-700 hover:bg-stone-50">Sign in</Link>
+                      <Link href="/account/register" onClick={() => setIsAccountMenuOpen(false)} className="block px-4 py-2 text-xs text-stone-700 hover:bg-stone-50">Create account</Link>
+                    </>}
+                    {isSignedIn && hasCustomerProfile && <>
                     <Link
                       href="/account"
                       onClick={() => setIsAccountMenuOpen(false)}
@@ -463,9 +471,10 @@ export const Header: React.FC = () => {
                       <Heart className="w-4 h-4 text-stone-400" />
                       <span>Saved Favorites ({wishlist.length})</span>
                     </Link>
+                    </>}
                   </div>
 
-                  <div className="py-1">
+                  {session?.user?.role === 'ADMIN' && <div className="py-1">
                     <Link
                       href="/admin"
                       onClick={() => setIsAccountMenuOpen(false)}
@@ -474,7 +483,15 @@ export const Header: React.FC = () => {
                       <LayoutDashboard className="w-4 h-4 text-amber-700" />
                       <span>Store Admin Dashboard</span>
                     </Link>
-                  </div><button
+                    <Link
+                      href="/admin/customer-claims"
+                      onClick={() => setIsAccountMenuOpen(false)}
+                      className="block px-4 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-50"
+                    >
+                      Review Customer Claims
+                    </Link>
+                  </div>}
+                  {isSignedIn && <button
   type="button"
   onClick={async () => {
   await signOut({ redirect: false });
@@ -483,7 +500,7 @@ export const Header: React.FC = () => {
   className="w-full px-4 py-2 text-left text-xs font-semibold text-stone-700 hover:bg-stone-50"
 >
   Sign Out
-</button>
+</button>}
                 </div>
               )}
             </div>

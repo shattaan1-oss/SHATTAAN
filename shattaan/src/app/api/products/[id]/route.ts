@@ -42,6 +42,7 @@ export async function PATCH(
       images,
       isFeatured,
       tags,
+      colors,
     } = body;
 
     const resolvedCategoryId = categoryId ?? category;
@@ -56,7 +57,8 @@ export async function PATCH(
       description === undefined &&
       images === undefined &&
       isFeatured === undefined &&
-      tags === undefined
+      tags === undefined &&
+      colors === undefined
     ) {
       return NextResponse.json(
         { error: "No product changes were provided." },
@@ -92,7 +94,19 @@ export async function PATCH(
         ...(tags !== undefined && {
           tags: Array.isArray(tags) ? tags : [],
         }),
+        ...(colors !== undefined && {
+          colors: {
+            deleteMany: {},
+            create: Array.isArray(colors) ? colors.map((color: any) => ({
+              name: String(color.name ?? ""),
+              hex: String(color.hex ?? "#000000"),
+              inStock: color.inStock !== false,
+              images: Array.isArray(color.images) ? color.images.filter((image: unknown): image is string => typeof image === "string") : [],
+            })) : [],
+          },
+        }),
       },
+      include: { colors: true },
     });
 
     return NextResponse.json(product);

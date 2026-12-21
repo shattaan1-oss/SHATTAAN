@@ -229,6 +229,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ initialPro
   // Check if current variant is in stock
   const selectedColorObj = product.colors?.find((c) => c.name === selectedColor);
   const isSelectedVariantAvailable = !selectedColorObj || selectedColorObj.inStock !== false;
+  const displayImages = selectedColorObj?.images?.length ? selectedColorObj.images : (product.images ?? []);
 
   const handleAddToCart = () => {
     if (!isDigital && product.colors && selectedColor) {
@@ -339,7 +340,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ initialPro
         <div className="lg:col-span-7 space-y-4">
           <div className="relative aspect-[3/2] rounded-3xl overflow-hidden bg-stone-100 border border-stone-200 shadow-md">
             <img
-              src={product.images[selectedImageIndex] || product.images[0]}
+              src={displayImages[selectedImageIndex] || displayImages[0]}
               alt={product.title}
               className="w-full h-full object-cover object-center"
             />
@@ -374,9 +375,9 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ initialPro
           </div>
 
           {/* Thumbnails */}
-          {product.images.length > 1 && (
+          {displayImages.length > 1 && (
             <div className="flex gap-3 overflow-x-auto pb-2">
-              {product.images.map((img, idx) => (
+              {displayImages.map((img, idx) => (
                 <button
                   key={idx}
                   onClick={() => setSelectedImageIndex(idx)}
@@ -463,7 +464,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ initialPro
             <p className="text-xs text-stone-500 mt-1">
               {isDigital
                 ? 'Includes instant license download and lifetime asset access.'
-                : 'Taxes and insured duties calculated at checkout.'}
+                : 'Test checkout does not calculate shipping, taxes, or duties.'}
             </p>
           </div>
 
@@ -501,7 +502,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ initialPro
                       type="button"
                       disabled={!isColorInStock}
                       aria-disabled={!isColorInStock}
-                      onClick={() => isColorInStock && setSelectedColor(color.name)}
+                      onClick={() => { if (isColorInStock) { setSelectedColor(color.name); setSelectedImageIndex(0); } }}
                       className={`group relative p-1 rounded-full border-2 transition-all min-w-[36px] min-h-[36px] flex items-center justify-center ${
                         !isColorInStock
                           ? 'opacity-40 cursor-not-allowed border-transparent'
@@ -697,7 +698,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ initialPro
               <>
                 <div className="flex items-center gap-2.5">
                   <Truck className="w-4 h-4 text-stone-900 shrink-0" />
-                  <span>Complimentary Courier on $250+</span>
+                  <span>Shipping is not calculated in test checkout</span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <ShieldCheck className="w-4 h-4 text-stone-900 shrink-0" />

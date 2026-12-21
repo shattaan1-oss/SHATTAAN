@@ -84,10 +84,28 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const order = await prisma.order.update({
+    const existing = await prisma.order.findUnique({ where: { id: orderId } });
+    if (!existing) return NextResponse.json({ error: "Order not found." }, { status: 404 });
+
+    if (["processing", "shipped", "delivered"].includes(fulfillmentStatus) && existing.paymentStatus !== "paid") {
+      return NextResponse.json({ error: "Only paid orders can enter fulfillment." }, { status: 409 });
+    }
+    if (fulfillmentStatus === "cancelled" && existing.paymentStatus === "paid") {
+      return NextResponse.json({ error: "Paid-order cancellation requires the refund workflow." }, { status: 409 });
+    }
+
+    let order;
+    if (fulfillmentStatus === "cancelled" && existing.inventoryReservationStatus === "ACTIVE") {
+      return NextResponse.json(
+        { error: "Use the Checkout cancellation flow to expire the payment session and release inventory safely." },
+        { status: 409 },
+      );
+    }
+
+    order = await prisma.order.update({
       where: { id: orderId },
       data: { fulfillmentStatus },
-      include: {items: true, customer: true},
+      include: { items: true, customer: true },
     });
 
     return NextResponse.json(order);

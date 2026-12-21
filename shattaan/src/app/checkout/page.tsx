@@ -2,8 +2,8 @@ import { Metadata } from 'next';
 import { CheckoutView } from '@/components/views/CheckoutView';
 
 export const metadata: Metadata = {
-  title: 'Secure Concierge Checkout | SHATTAAN',
-  description: 'Complete your order with end-to-end encrypted concierge checkout and global courier dispatch.',
+  title: 'Test Checkout | SHATTAAN',
+  description: 'Test-mode Stripe Hosted Checkout for USD product prices.',
   alternates: {
     canonical: '/checkout',
   },

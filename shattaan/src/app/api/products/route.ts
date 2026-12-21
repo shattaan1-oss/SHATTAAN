@@ -38,6 +38,7 @@ export async function GET() {
         name: color.name,
         hex: color.hex,
         inStock: color.inStock,
+        images: color.images,
       })),
       sizes: product.sizes,
       specifications: product.specifications ?? {},
@@ -116,6 +117,7 @@ export async function POST(request: Request) {
       isNewArrival,
       sizes,
       specifications,
+      colors,
     } = body;
 
     const resolvedCategoryId = categoryId ?? category;
@@ -162,7 +164,9 @@ export async function POST(request: Request) {
         isNewArrival: Boolean(isNewArrival),
         sizes: Array.isArray(sizes) ? sizes : [],
         specifications: specifications ?? {},
+        colors: { create: Array.isArray(colors) ? colors.map((color: any) => ({ name: String(color.name ?? ""), hex: String(color.hex ?? "#000000"), inStock: color.inStock !== false, images: Array.isArray(color.images) ? color.images.filter((image: unknown): image is string => typeof image === "string") : [] })) : [] },
       },
+      include: { colors: true },
     });
 
     return NextResponse.json(product, { status: 201 });

@@ -127,30 +127,8 @@ export const CartDrawer: React.FC = () => {
               </button>
             </div>
 
-            {/* Free Shipping Meter */}
-            <div className="bg-stone-900 text-stone-100 p-4 border-b border-stone-800">
-              <div className="flex items-center justify-between text-xs mb-1.5">
-                {!hasPhysicalItems && cart.length > 0 ? (
-                  <span className="font-semibold text-emerald-400 flex items-center gap-1">
-                    <Sparkles className="w-3.5 h-3.5" /> Complimentary Electronic Delivery
-                  </span>
-                ) : amountUntilFreeShipping === 0 ? (
-                  <span className="font-semibold text-emerald-400 flex items-center gap-1">
-                    <Sparkles className="w-3.5 h-3.5" /> Complimentary Global Courier unlocked!
-                  </span>
-                ) : (
-                  <span className="text-stone-300">
-                    Add <strong className="text-white">{formatPrice(amountUntilFreeShipping)}</strong> more for free express shipping
-                  </span>
-                )}
-                <span className="font-bold text-stone-400">{progressPercent}%</span>
-              </div>
-              <div className="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-amber-400 transition-all duration-500 rounded-full"
-                  style={{ width: `${progressPercent}%` }}
-                />
-              </div>
+            <div role="status" className="border-b border-stone-800 bg-stone-900 p-4 text-xs text-stone-100">
+              Test checkout only. Promotions, shipping, and tax are not calculated; Stripe recalculates product prices in USD.
             </div>
 
             {/* Cart Items List */}
@@ -285,11 +263,13 @@ export const CartDrawer: React.FC = () => {
                         type="text"
                         value={promoInput}
                         onChange={(e) => setPromoInput(e.target.value)}
-                        placeholder="Promo code (e.g. WELCOME10)"
+                        placeholder="Promotional codes temporarily disabled"
+                        disabled
                         className="flex-1 px-3 py-2 text-xs bg-white border border-stone-300 rounded-xl uppercase tracking-wider focus:outline-none focus:border-stone-900"
                       />
                       <button
                         type="submit"
+                        disabled
                         className="px-3.5 py-2 bg-stone-800 hover:bg-stone-900 text-white text-xs font-bold rounded-xl transition-colors"
                       >
                         Apply
@@ -319,12 +299,10 @@ export const CartDrawer: React.FC = () => {
                       <span>-{formatPrice(discountAmount)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between">
-                    <span>{hasPhysicalItems ? 'Estimated Shipping' : 'Digital Delivery'}</span>
-                    <span>{hasPhysicalItems ? (shippingAmount === 0 ? 'FREE' : formatPrice(shippingAmount)) : 'FREE'}</span>
-                  </div>
+                  <div className="flex justify-between"><span>Shipping</span><span>Not calculated</span></div>
+                  <div className="flex justify-between"><span>Tax</span><span>Not calculated</span></div>
                   <div className="flex justify-between pt-2 border-t border-stone-200 text-sm font-bold text-stone-900">
-                    <span>Estimated Total</span>
+                    <span>Item subtotal estimate</span>
                     <span className="text-base font-extrabold">{formatPrice(cartTotal)}</span>
                   </div>
                 </div>

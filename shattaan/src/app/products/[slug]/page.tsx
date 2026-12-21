@@ -90,6 +90,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     name: color.name,
     hex: color.hex,
     inStock: color.inStock,
+    images: color.images ?? [],
   })),
   sizes: product.sizes,
   specifications:

@@ -1,13 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useStore } from '../../context/StoreContext';
 import {
   CheckCircle2,
   Package,
   Truck,
-  Download,
   ArrowRight,
   Printer,
   Sparkles,
@@ -24,8 +23,16 @@ interface OrderSuccessViewProps {
 }
 
 export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({ initialOrder }) => {
-  const { recentOrder, orders, formatPrice } = useStore();
+  const { recentOrder, orders, clearCart } = useStore();
+  const clearedCartFor = useRef<string | null>(null);
   const searchParams = useSearchParams();
+
+  useEffect(() => {
+    if (initialOrder && clearedCartFor.current !== initialOrder.id) {
+      clearedCartFor.current = initialOrder.id;
+      clearCart();
+    }
+  }, [initialOrder, clearCart]);
 
   const queryOrderId = searchParams ? searchParams.get('id') || searchParams.get('orderId') : null;
 
@@ -73,13 +80,14 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({ initialOrder
 
   const hasPhysical = order.items.some((i) => !i.isDigital);
   const hasDigital = order.items.some((i) => i.isDigital);
+  const formatUsd = (amount: number) => `US$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   const handlePrint = () => {
     window.print();
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
+    <div className="print-order-page max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
       {/* Top Banner Celebration */}
       <div className="text-center space-y-4">
         <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto shadow-md">
@@ -92,7 +100,14 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({ initialOrder
           Thank you for choosing SHATTAAN
         </h1>
         <p className="text-xs sm:text-sm text-stone-600 max-w-md mx-auto leading-relaxed">
-          Your order has been recorded into our vault queue. A serialized dispatch receipt has been sent to <strong>{order.customer.email}</strong>.
+          {order.paymentStatus === 'paid'
+            ? 'Stripe has confirmed payment. This receipt is available in your account.'
+            : 'We are waiting for Stripe payment confirmation. Refresh this page to check for the verified webhook update.'}
+        </p>
+        <p className="mx-auto max-w-xl rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
+          {hasDigital
+            ? 'Digital fulfillment is not available in this test integration.'
+            : 'Test integration only. Shipping, tax, promotions, and currency conversion are not included.'}
         </p>
       </div>
 
@@ -247,7 +262,7 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({ initialOrder
                 </div>
               </div>
               <span className="text-xs sm:text-sm font-extrabold text-stone-950">
-                {formatPrice(item.price * item.quantity)}
+                {formatUsd(item.price * item.quantity)}
               </span>
             </div>
           ))}
@@ -257,25 +272,25 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({ initialOrder
         <div className="pt-4 border-t border-stone-200 space-y-2 text-xs text-stone-600">
           <div className="flex justify-between">
             <span>Subtotal</span>
-            <span className="font-semibold text-stone-900">{formatPrice(order.subtotal)}</span>
+            <span className="font-semibold text-stone-900">{formatUsd(order.subtotal)}</span>
           </div>
           {order.discount > 0 && (
             <div className="flex justify-between text-emerald-700 font-semibold">
               <span>Promo Discount ({order.appliedPromoCode})</span>
-              <span>-{formatPrice(order.discount)}</span>
+              <span>-{formatUsd(order.discount)}</span>
             </div>
           )}
           <div className="flex justify-between">
-            <span>{hasPhysical ? 'Courier Logistics' : 'Digital Electronic Delivery'}</span>
-            <span>{order.shippingFee === 0 ? 'FREE' : formatPrice(order.shippingFee)}</span>
+            <span>{hasPhysical ? 'Shipping' : 'Digital fulfillment'}</span>
+            <span>Not calculated</span>
           </div>
           <div className="flex justify-between">
             <span>Sales Tax</span>
-            <span>{formatPrice(order.tax)}</span>
+            <span>Not calculated</span>
           </div>
           <div className="flex justify-between pt-3 border-t border-stone-200 text-base font-extrabold text-stone-950">
             <span>Total Paid</span>
-            <span className="text-lg">{formatPrice(order.total)}</span>
+            <span className="text-lg">{formatUsd(order.total)}</span>
           </div>
         </div>
 
@@ -307,8 +322,22 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({ initialOrder
               Payment Method:
             </span>
             <p className="font-semibold text-stone-800">{order.paymentMethod}</p>
-            <span className="inline-block mt-2 px-2 py-0.5 bg-emerald-100 text-emerald-900 rounded text-[10px] font-bold uppercase">
-              Paid in Full
+            <span className={`inline-block mt-2 px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+              order.paymentStatus === 'paid'
+                ? 'bg-emerald-100 text-emerald-900'
+                : order.paymentStatus === 'failed'
+                  ? 'bg-red-100 text-red-900'
+                  : order.paymentStatus === 'refunded'
+                    ? 'bg-purple-100 text-purple-900'
+                    : 'bg-amber-100 text-amber-900'
+            }`}>
+              {order.paymentStatus === 'paid'
+                ? 'Paid in Full'
+                : order.paymentStatus === 'failed'
+                  ? 'Payment Failed'
+                  : order.paymentStatus === 'refunded'
+                    ? 'Payment Refunded'
+                    : 'Payment Pending'}
             </span>
           </div>
         </div>

@@ -4,6 +4,7 @@ declare module "next-auth" {
   interface User {
     role: "CUSTOMER" | "ADMIN";
     customerId: string | null;
+    emailVerifiedAt: string | null;
   }
 
   interface Session {
@@ -11,6 +12,7 @@ declare module "next-auth" {
       id: string;
       role: "CUSTOMER" | "ADMIN";
       customerId: string | null;
+      emailVerifiedAt: string | null;
     } & DefaultSession["user"];
   }
 }
@@ -20,5 +22,6 @@ declare module "next-auth/jwt" {
     userId: string;
     role: "CUSTOMER" | "ADMIN";
     customerId: string | null;
+    emailVerifiedAt: string | null;
   }
 }

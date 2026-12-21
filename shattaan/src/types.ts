@@ -2,6 +2,7 @@ export interface ProductColor {
   name: string;
   hex: string;
   inStock: boolean;
+  images?: string[];
 }
 
 export type ProductType = 'digital' | 'physical';

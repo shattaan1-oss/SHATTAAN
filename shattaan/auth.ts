@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { compare } from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { enforceAuthRateLimit } from "@/lib/auth/rateLimit";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   session: {
@@ -23,7 +24,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         },
       },
 
-      async authorize(credentials) {
+      async authorize(credentials, request) {
+        const email = typeof credentials?.email === "string"
+          ? credentials.email.trim().toLowerCase()
+          : "";
+
+        try {
+          if (!await enforceAuthRateLimit(request, "login", email, {
+            max: 10,
+            windowMs: 15 * 60 * 1000,
+            blockMs: 10 * 60 * 1000,
+          })) return null;
+        } catch {
+          return null;
+        }
+
         if (
           typeof credentials?.email !== "string" ||
           typeof credentials?.password !== "string"
@@ -31,7 +46,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
-        const email = credentials.email.trim().toLowerCase();
         const password = credentials.password;
 
         const user = await prisma.user.findUnique({
@@ -48,12 +62,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
+        if (user.role === "CUSTOMER" && !user.emailVerifiedAt) {
+          return null;
+        }
+
         return {
           id: user.id,
           name: user.name,
           email: user.email,
           role: user.role,
           customerId: user.customerId,
+          emailVerifiedAt: user.emailVerifiedAt?.toISOString() ?? null,
         };
       },
     }),
@@ -65,6 +84,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.userId = user.id;
         token.role = user.role;
         token.customerId = user.customerId;
+        token.emailVerifiedAt = user.emailVerifiedAt ?? null;
       }
 
       return token;
@@ -75,6 +95,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.id = token.userId as string;
         session.user.role = token.role as "CUSTOMER" | "ADMIN";
         session.user.customerId = token.customerId as string | null;
+        session.user.emailVerifiedAt = token.emailVerifiedAt as string | null;
       }
 
       return session;

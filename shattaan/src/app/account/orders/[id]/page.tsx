@@ -76,7 +76,7 @@ export async function generateMetadata({
   const session = await auth();
   const customerId = session?.user?.customerId;
 
-  if (!customerId) {
+  if (!customerId || (session?.user?.role === 'CUSTOMER' && !session.user.emailVerifiedAt)) {
     return { title: 'Order Not Found | SHATTAAN' };
   }
 
@@ -99,7 +99,7 @@ export default async function OrderDetailPage({
   const session = await auth();
   const customerId = session?.user?.customerId;
 
-  if (!customerId) {
+  if (!customerId || (session?.user?.role === 'CUSTOMER' && !session.user.emailVerifiedAt)) {
     notFound();
   }
 

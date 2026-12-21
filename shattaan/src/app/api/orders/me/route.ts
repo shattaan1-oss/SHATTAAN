@@ -13,6 +13,10 @@ export async function GET() {
       );
     }
 
+    if (session.user.role === 'CUSTOMER' && !session.user.emailVerifiedAt) {
+      return NextResponse.json({ error: 'Email verification required.' }, { status: 403 });
+    }
+
     const customerId = session.user.customerId;
 
     if (!customerId) {
