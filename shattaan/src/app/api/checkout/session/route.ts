@@ -61,6 +61,10 @@ function centsToDecimal(cents: number) {
   return (cents / 100).toFixed(2);
 }
 
+function isValidEmail(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
 export async function POST(request: Request) {
   const requestId = randomUUID();
 
@@ -69,6 +73,10 @@ export async function POST(request: Request) {
     if (!session?.user) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
     if (session.user.role !== 'CUSTOMER' || !session.user.emailVerifiedAt) {
       return NextResponse.json({ error: 'A verified customer account is required.' }, { status: 403 });
+    }
+    const accountEmail = session.user.email?.trim();
+    if (!isValidEmail(accountEmail)) {
+      return NextResponse.json({ error: 'A valid account email is required for checkout.' }, { status: 403 });
     }
     if (!session.user.customerId) return NextResponse.json({ error: 'Customer account unavailable.' }, { status: 403 });
 
@@ -261,7 +269,7 @@ export async function POST(request: Request) {
       mode: 'payment',
       allowed_payment_method_types: ['card'],
       allow_promotion_codes: false,
-      customer_email: session.user.email ?? undefined,
+      customer_email: accountEmail,
       client_reference_id: order.id,
       metadata: { orderId: order.id },
       payment_intent_data: { metadata: { orderId: order.id } },

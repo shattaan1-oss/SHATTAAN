@@ -82,6 +82,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         token.userId = user.id;
+        token.email = user.email;
         token.role = user.role;
         token.customerId = user.customerId;
         token.emailVerifiedAt = user.emailVerifiedAt ?? null;
@@ -93,6 +94,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.userId as string;
+        session.user.email = typeof token.email === "string" ? token.email : null;
         session.user.role = token.role as "CUSTOMER" | "ADMIN";
         session.user.customerId = token.customerId as string | null;
         session.user.emailVerifiedAt = token.emailVerifiedAt as string | null;

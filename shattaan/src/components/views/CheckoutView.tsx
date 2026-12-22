@@ -2,13 +2,17 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSession } from 'next-auth/react';
 import { Address } from '@/types';
 import { useStore } from '@/context/StoreContext';
 import { ArrowLeft, ArrowRight, Lock, ShieldCheck } from 'lucide-react';
 
 export const CheckoutView: React.FC = () => {
   const { cart, hasDigitalItems, currentUser, createCheckoutSession, addToast } = useStore();
-  const [email] = useState(currentUser.email || '');
+  const { data: session, status: sessionStatus } = useSession();
+  const email = typeof session?.user?.email === 'string' ? session.user.email.trim() : '';
+  const hasValidAccountEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const isLoadingSession = sessionStatus === 'loading';
   const [phone, setPhone] = useState(currentUser.phone || '');
   const [fullName, setFullName] = useState(currentUser.defaultAddress?.fullName || currentUser.name || '');
   const [addressLine1, setAddressLine1] = useState(currentUser.defaultAddress?.addressLine1 || '');
@@ -60,6 +64,10 @@ export const CheckoutView: React.FC = () => {
     event.preventDefault();
     if (isProcessing) return;
     if (cart.length === 0) return;
+    if (!hasValidAccountEmail) {
+      addToast('error', 'Account email unavailable', 'We could not confirm a valid email for your signed-in account. Checkout is unavailable until your account email is available.');
+      return;
+    }
     if (hasDigitalItems) {
       addToast('error', 'Digital checkout unavailable', 'Digital products are disabled during this test-mode rollout.');
       return;
@@ -134,8 +142,14 @@ export const CheckoutView: React.FC = () => {
             <h2 className="text-base font-bold text-stone-950">Delivery contact</h2>
             <div>
               <label htmlFor="checkout-email" className="mb-1 block text-xs font-bold text-stone-800">Account email</label>
-              <input id="checkout-email" type="email" value={email} readOnly className="w-full rounded-xl border border-stone-300 bg-stone-100 px-3.5 py-2.5 text-sm" />
-              <p className="mt-1 text-xs text-stone-500">Payment confirmation is matched to your signed-in account.</p>
+              <input id="checkout-email" type="email" value={email} readOnly aria-invalid={!isLoadingSession && !hasValidAccountEmail} placeholder={isLoadingSession ? 'Loading account email…' : 'Email unavailable'} className="w-full rounded-xl border border-stone-300 bg-stone-100 px-3.5 py-2.5 text-sm" />
+              {isLoadingSession ? (
+                <p className="mt-1 text-xs text-stone-500">Loading your signed-in account email…</p>
+              ) : hasValidAccountEmail ? (
+                <p className="mt-1 text-xs text-stone-500">Payment confirmation is matched to your signed-in account.</p>
+              ) : (
+                <p role="alert" className="mt-1 text-xs text-red-700">We could not confirm a valid email for your signed-in account. Checkout is unavailable until the account email is available.</p>
+              )}
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -198,7 +212,7 @@ export const CheckoutView: React.FC = () => {
           <p className="text-xs text-stone-600">No card details are entered or stored on SHATTAAN. Card payment is handled on Stripe’s hosted page.</p>
           <button
             type="submit"
-            disabled={isProcessing || hasDigitalItems || cancelPending}
+            disabled={isProcessing || hasDigitalItems || cancelPending || isLoadingSession || !hasValidAccountEmail}
             aria-busy={isProcessing}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-stone-950 px-5 py-4 text-xs font-extrabold uppercase tracking-widest text-white transition-colors hover:bg-stone-800 disabled:cursor-not-allowed disabled:bg-stone-500"
           >
