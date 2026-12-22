@@ -314,6 +314,7 @@ model User {
   name         String?
   email        String    @unique
   passwordHash String
+  sessionVersion Int     @default(0)
   role         UserRole  @default(CUSTOMER)
   customerId   String?   @unique
   emailVerifiedAt DateTime?
@@ -321,10 +322,24 @@ model User {
   customer     Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
   accounts     Account[]
   sessions     Session[]
+  passwordResetTokens PasswordResetToken[]
   pendingEmailChange PendingEmailChange?
 
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
 }
 
 model Account {

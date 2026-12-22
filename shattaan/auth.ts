@@ -73,6 +73,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           role: user.role,
           customerId: user.customerId,
           emailVerifiedAt: user.emailVerifiedAt?.toISOString() ?? null,
+          sessionVersion: user.sessionVersion,
         };
       },
     }),
@@ -86,6 +87,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.role = user.role;
         token.customerId = user.customerId;
         token.emailVerifiedAt = user.emailVerifiedAt ?? null;
+        token.sessionVersion = user.sessionVersion;
+      } else if (typeof token.userId === "string") {
+        try {
+          const currentUser = await prisma.user.findUnique({
+            where: { id: token.userId },
+            select: { sessionVersion: true },
+          });
+          if (!currentUser || (token.sessionVersion ?? 0) !== currentUser.sessionVersion) return null;
+        } catch {
+          return null;
+        }
       }
 
       return token;
@@ -98,6 +110,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.role = token.role as "CUSTOMER" | "ADMIN";
         session.user.customerId = token.customerId as string | null;
         session.user.emailVerifiedAt = token.emailVerifiedAt as string | null;
+        session.user.sessionVersion = (token.sessionVersion as number | undefined) ?? 0;
       }
 
       return session;

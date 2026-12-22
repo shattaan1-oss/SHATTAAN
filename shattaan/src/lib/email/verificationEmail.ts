@@ -122,17 +122,39 @@ function escapeHtml(value: string) {
   })[character]!);
 }
 
-export async function sendVerificationEmail(
-  to: string,
-  token: string,
-  kind: VerificationKind,
-) {
+async function sendConfiguredEmail(to: string, subject: string, text: string, html: string) {
   const apiKey = process.env.RESEND_API_KEY;
   const sender = process.env.EMAIL_FROM;
   if (!apiKey || !sender) {
     throw new VerificationEmailError('EMAIL_CONFIGURATION_INCOMPLETE');
   }
 
+  let response: Response;
+  try {
+    response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ from: sender, to: [to], subject, text, html }),
+      signal: AbortSignal.timeout(8_000),
+      cache: 'no-store',
+    });
+  } catch (error) {
+    const isTimeout = error instanceof Error &&
+      (error.name === 'TimeoutError' || error.name === 'AbortError');
+    throw new VerificationEmailError(isTimeout ? 'EMAIL_PROVIDER_TIMEOUT' : 'EMAIL_PROVIDER_UNAVAILABLE');
+  }
+
+  if (!response.ok) throw new VerificationEmailError('EMAIL_PROVIDER_REJECTED');
+}
+
+export async function sendVerificationEmail(
+  to: string,
+  token: string,
+  kind: VerificationKind,
+) {
   const baseUrl = getValidatedPublicAppUrl();
 
   const verifyUrl = new URL('/account/verify-email', baseUrl);
@@ -162,29 +184,25 @@ export async function sendVerificationEmail(
   const content = copy[kind];
   const safeUrl = escapeHtml(verifyUrl.toString());
 
-  let response: Response;
-  try {
-    response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: sender,
-        to: [to],
-        subject: content.subject,
-        text: `${content.message}\n\nThis link expires in 30 minutes: ${verifyUrl.toString()}`,
-        html: `<main><h1>${content.heading}</h1><p>${content.message}</p><p><a href="${safeUrl}">Continue securely</a></p><p>This link expires in 30 minutes. If you did not request this, ignore this email.</p></main>`,
-      }),
-      signal: AbortSignal.timeout(8_000),
-      cache: 'no-store',
-    });
-  } catch (error) {
-    const isTimeout = error instanceof Error &&
-      (error.name === 'TimeoutError' || error.name === 'AbortError');
-    throw new VerificationEmailError(isTimeout ? 'EMAIL_PROVIDER_TIMEOUT' : 'EMAIL_PROVIDER_UNAVAILABLE');
-  }
+  await sendConfiguredEmail(
+    to,
+    content.subject,
+    `${content.message}\n\nThis link expires in 30 minutes: ${verifyUrl.toString()}`,
+    `<main><h1>${content.heading}</h1><p>${content.message}</p><p><a href="${safeUrl}">Continue securely</a></p><p>This link expires in 30 minutes. If you did not request this, ignore this email.</p></main>`,
+  );
+}
 
-  if (!response.ok) throw new VerificationEmailError('EMAIL_PROVIDER_REJECTED');
+export async function sendPasswordResetEmail(to: string, token: string) {
+  const baseUrl = getValidatedPublicAppUrl();
+  const resetUrl = new URL('/account/reset-password', baseUrl);
+  resetUrl.hash = new URLSearchParams({ token }).toString();
+  const safeUrl = escapeHtml(resetUrl.toString());
+  const message = 'Use this link to choose a new password for your SHATTAAN account.';
+
+  await sendConfiguredEmail(
+    to,
+    'Reset your SHATTAAN password',
+    `${message}\n\nThis link expires in 60 minutes: ${resetUrl.toString()}\n\nIf you did not request this, ignore this email.`,
+    `<main><h1>Reset your password</h1><p>${message}</p><p><a href="${safeUrl}">Choose a new password</a></p><p>This link expires in 60 minutes. If you did not request this, ignore this email.</p></main>`,
+  );
 }
