@@ -3,6 +3,21 @@ import { notFound } from 'next/navigation';
 import { ProductDetailView } from '@/components/views/ProductDetailView';
 import { getDbProductBySlug } from '@/lib/db/products';
 
+const knownColorImageSets: Record<string, Record<string, string[]>> = {
+  'shattaan-obsidian-weekender-duffle': {
+    'Obsidian Black': [
+      '/products/shattaan-obsidian-front.png',
+      '/products/shattaan-obsidian-side.png',
+      '/products/shattaan-obsidian-detail.png',
+    ],
+    'Cognac Saddle': [
+      '/products/shattaan-cognac-saddle-front.png',
+      '/products/shattaan-cognac-saddle-side.png',
+      '/products/shattaan-cognac-saddle-detail.png',
+    ],
+  },
+};
+
 interface ProductPageProps {
   params: Promise<{
     slug: string;
@@ -90,7 +105,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     name: color.name,
     hex: color.hex,
     inStock: color.inStock,
-    images: color.images ?? [],
+    images:
+      color.images?.length
+        ? color.images
+        : knownColorImageSets[product.slug]?.[color.name] ?? [],
   })),
   sizes: product.sizes,
   specifications:

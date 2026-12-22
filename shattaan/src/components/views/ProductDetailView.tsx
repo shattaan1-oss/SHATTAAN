@@ -228,15 +228,18 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ initialPro
 
   // Check if current variant is in stock
   const selectedColorObj = product.colors?.find((c) => c.name === selectedColor);
-  const isSelectedVariantAvailable = !selectedColorObj || selectedColorObj.inStock !== false;
-  const displayImages = selectedColorObj?.images?.length ? selectedColorObj.images : (product.images ?? []);
+  const isSelectedVariantAvailable = !product.colors?.length || Boolean(selectedColorObj && selectedColorObj.inStock !== false);
+  const hasColorSpecificImages = Boolean(product.colors?.some((color) => color.images?.length));
+  const displayImages = selectedColorObj?.images?.length
+    ? selectedColorObj.images
+    : hasColorSpecificImages
+    ? []
+    : product.images ?? [];
 
   const handleAddToCart = () => {
-    if (!isDigital && product.colors && selectedColor) {
-      if (selectedColorObj && selectedColorObj.inStock === false) {
-        addToast('error', 'Variant Unavailable', 'The selected colorway is currently out of stock.');
-        return;
-      }
+    if (!isDigital && !isSelectedVariantAvailable) {
+      addToast('error', 'Variant Unavailable', 'The selected colorway is currently out of stock.');
+      return;
     }
     if (!isDigital && product.stock <= 0) {
       addToast('error', 'Out of Stock', 'This piece is currently out of stock.');
@@ -246,11 +249,9 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ initialPro
   };
 
   const handleBuyNow = () => {
-    if (!isDigital && product.colors && selectedColor) {
-      if (selectedColorObj && selectedColorObj.inStock === false) {
-        addToast('error', 'Variant Unavailable', 'The selected colorway is currently out of stock.');
-        return;
-      }
+    if (!isDigital && !isSelectedVariantAvailable) {
+      addToast('error', 'Variant Unavailable', 'The selected colorway is currently out of stock.');
+      return;
     }
     if (!isDigital && product.stock <= 0) {
       addToast('error', 'Out of Stock', 'This piece is currently out of stock.');
@@ -339,11 +340,18 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ initialPro
         {/* Left Gallery (7 Cols) */}
         <div className="lg:col-span-7 space-y-4">
           <div className="relative aspect-[3/2] rounded-3xl overflow-hidden bg-stone-100 border border-stone-200 shadow-md">
-            <img
-              src={displayImages[selectedImageIndex] || displayImages[0]}
-              alt={product.title}
-              className="w-full h-full object-cover object-center"
-            />
+            {displayImages.length > 0 ? (
+              <img
+                src={displayImages[selectedImageIndex] || displayImages[0]}
+                alt={`${product.title}${selectedColor ? ` - ${selectedColor}` : ''}`}
+                className="w-full h-full object-cover object-center"
+              />
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-stone-500" role="status">
+                <Box className="w-8 h-8 text-stone-400" aria-hidden="true" />
+                <span className="text-sm">No photos available for this color yet.</span>
+              </div>
+            )}
             {discountPercent > 0 && (
               <span className="absolute top-4 left-4 px-3 py-1 bg-red-900 text-white font-extrabold text-xs uppercase tracking-wider rounded-md shadow-md">
                 Save {discountPercent}%
@@ -502,6 +510,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ initialPro
                       type="button"
                       disabled={!isColorInStock}
                       aria-disabled={!isColorInStock}
+                      aria-pressed={selectedColor === color.name}
                       onClick={() => { if (isColorInStock) { setSelectedColor(color.name); setSelectedImageIndex(0); } }}
                       className={`group relative p-1 rounded-full border-2 transition-all min-w-[36px] min-h-[36px] flex items-center justify-center ${
                         !isColorInStock
