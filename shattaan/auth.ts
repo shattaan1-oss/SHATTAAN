@@ -3,6 +3,11 @@ import Credentials from "next-auth/providers/credentials";
 import { compare, hash } from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
+import {
+  clearLoginFailureCount,
+  isLoginRateLimited,
+  recordLoginFailure,
+} from "@/lib/auth/loginRateLimit";
 
 let dummyPasswordHash: Promise<string> | undefined;
 
@@ -31,7 +36,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         },
       },
 
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         if (
           typeof credentials?.email !== "string" ||
           typeof credentials?.password !== "string"
@@ -42,20 +47,31 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const email = credentials.email.trim().toLowerCase();
         const password = credentials.password;
 
+        const rateLimit = await isLoginRateLimited(email, request.headers);
+        if (rateLimit.blocked) {
+          // Keep the failed-login work similar for known and unknown accounts.
+          await compare(password, await getDummyPasswordHash());
+          return null;
+        }
+
         const user = await prisma.user.findUnique({
           where: { email },
         });
 
         if (!user) {
           await compare(password, await getDummyPasswordHash());
+          await recordLoginFailure(email, request.headers).catch(() => undefined);
           return null;
         }
 
         const passwordMatches = await compare(password, user.passwordHash);
 
         if (!passwordMatches) {
+          await recordLoginFailure(email, request.headers).catch(() => undefined);
           return null;
         }
+
+        await clearLoginFailureCount(email).catch(() => undefined);
 
         return {
           id: user.id,

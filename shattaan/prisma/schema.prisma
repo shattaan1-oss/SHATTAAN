@@ -328,3 +328,12 @@ model VerificationToken {
 
   @@unique([identifier, token])
 }
+
+model AuthRateLimit {
+  keyHash        String   @id
+  attempts       Int
+  windowStartedAt DateTime
+  expiresAt      DateTime
+
+  @@index([expiresAt])
+}
