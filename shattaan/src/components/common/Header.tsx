@@ -477,8 +477,7 @@ export const Header: React.FC = () => {
                   </div><button
   type="button"
   onClick={async () => {
-  await signOut({ redirect: false });
-  window.location.href = "/";
+  await signOut({ redirectTo: "/" });
 }}
   className="w-full px-4 py-2 text-left text-xs font-semibold text-stone-700 hover:bg-stone-50"
 >
