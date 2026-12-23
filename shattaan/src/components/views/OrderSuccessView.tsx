@@ -16,7 +16,6 @@ import {
   AlertCircle,
 } from 'lucide-react';
 
-import { useSearchParams } from 'next/navigation';
 import { Order } from '../../types';
 
 interface OrderSuccessViewProps {
@@ -24,20 +23,8 @@ interface OrderSuccessViewProps {
 }
 
 export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({ initialOrder }) => {
-  const { recentOrder, orders, formatPrice } = useStore();
-  const searchParams = useSearchParams();
-
-  const queryOrderId = searchParams ? searchParams.get('id') || searchParams.get('orderId') : null;
-
-  let resolvedOrder: Order | null = initialOrder || null;
-  if (!resolvedOrder && queryOrderId) {
-    resolvedOrder =
-      orders.find((o) => o.id === queryOrderId || o.orderNumber === queryOrderId) || null;
-  } else if (!resolvedOrder && recentOrder) {
-    resolvedOrder = recentOrder;
-  }
-
-  const order = resolvedOrder;
+  const { formatPrice } = useStore();
+  const order = initialOrder ?? null;
 
   if (!order) {
     return (
@@ -48,9 +35,7 @@ export const OrderSuccessView: React.FC<OrderSuccessViewProps> = ({ initialOrder
         <div className="space-y-1.5">
           <h2 className="text-xl font-bold text-stone-900">No Order Found</h2>
           <p className="text-xs text-stone-500 max-w-sm mx-auto leading-relaxed">
-            {queryOrderId
-              ? `We could not locate an order matching identifier "${queryOrderId}". It may have expired or was placed in another browser session.`
-              : 'No active order receipt was specified or found for this session.'}
+            This receipt is available only to the signed-in customer who placed the order.
           </p>
         </div>
         <div className="flex items-center justify-center gap-3 pt-2">

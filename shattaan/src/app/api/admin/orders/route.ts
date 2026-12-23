@@ -9,14 +9,14 @@ export async function GET() {
     if (!session?.user) {
       return NextResponse.json(
         { error: "Authentication required." },
-        { status: 401 }
+        { status: 401, headers: { "Cache-Control": "private, no-store" } }
       );
     }
 
     if (session.user.role !== "ADMIN") {
       return NextResponse.json(
         { error: "Forbidden." },
-        { status: 403 }
+        { status: 403, headers: { "Cache-Control": "private, no-store" } }
       );
     }
 
@@ -30,13 +30,15 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json(orders);
+    return NextResponse.json(orders, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
   } catch (error) {
     console.error("Failed to load admin orders:", error);
 
     return NextResponse.json(
       { error: "Failed to load orders." },
-      { status: 500 }
+      { status: 500, headers: { "Cache-Control": "private, no-store" } }
     );
   }
 }
@@ -48,14 +50,14 @@ export async function PATCH(request: Request) {
     if (!session?.user) {
       return NextResponse.json(
         { error: "Authentication required." },
-        { status: 401 }
+        { status: 401, headers: { "Cache-Control": "private, no-store" } }
       );
     }
 
     if (session.user.role !== "ADMIN") {
       return NextResponse.json(
         { error: "Forbidden." },
-        { status: 403 }
+        { status: 403, headers: { "Cache-Control": "private, no-store" } }
       );
     }
 
@@ -90,13 +92,15 @@ export async function PATCH(request: Request) {
       include: {items: true, customer: true},
     });
 
-    return NextResponse.json(order);
+    return NextResponse.json(order, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
   } catch (error) {
     console.error("Failed to update admin order:", error);
 
     return NextResponse.json(
       { error: "Failed to update order." },
-      { status: 500 }
+      { status: 500, headers: { "Cache-Control": "private, no-store" } }
     );
   }
 }

@@ -1,5 +1,5 @@
-import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, INITIAL_ORDERS, INITIAL_REVIEWS, INITIAL_CUSTOMERS, INITIAL_DISCOUNT_CODES } from '@/data/initialData';
-import { Product, Category, Order, Review, Customer, DiscountCode } from '@/types';
+import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, INITIAL_REVIEWS, INITIAL_DISCOUNT_CODES } from '@/data/initialData';
+import { Product, Category, Review, DiscountCode } from '@/types';
 
 /**
  * Data Access Layer (Abstraction boundary for future Prisma / Database integration)
@@ -50,23 +50,8 @@ export async function getCategoryBySlug(slug: string): Promise<Category | null> 
   return category || null;
 }
 
-export async function getAllOrders(): Promise<Order[]> {
-  return INITIAL_ORDERS;
-}
-
-export async function getOrderById(id: string): Promise<Order | null> {
-  const order = INITIAL_ORDERS.find(
-    (o) => o.id === id || o.orderNumber === id
-  );
-  return order || null;
-}
-
 export async function getReviewsByProductId(productId: string): Promise<Review[]> {
   return INITIAL_REVIEWS.filter((r) => r.productId === productId);
-}
-
-export async function getAllCustomers(): Promise<Customer[]> {
-  return INITIAL_CUSTOMERS;
 }
 
 export async function getAllDiscounts(): Promise<DiscountCode[]> {

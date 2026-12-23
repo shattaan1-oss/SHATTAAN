@@ -9,14 +9,16 @@ export async function GET() {
     if (!session?.user) {
       return NextResponse.json(
         { error: "Authentication required." },
-        { status: 401 }
+        { status: 401, headers: { "Cache-Control": "private, no-store" } }
       );
     }
 
     const customerId = session.user.customerId;
 
     if (!customerId) {
-      return NextResponse.json([]);
+      return NextResponse.json([], {
+        headers: { "Cache-Control": "private, no-store" },
+      });
     }
 
     const orders = await prisma.order.findMany({
@@ -32,13 +34,15 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json(orders);
+    return NextResponse.json(orders, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
   } catch (error) {
     console.error("Failed to load customer orders:", error);
 
     return NextResponse.json(
       { error: "Failed to load customer orders." },
-      { status: 500 }
+      { status: 500, headers: { "Cache-Control": "private, no-store" } }
     );
   }
 }

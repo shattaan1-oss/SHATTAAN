@@ -20,11 +20,8 @@ OrderItem,
 import {
   INITIAL_PRODUCTS,
   INITIAL_CATEGORIES,
-  INITIAL_ORDERS,
-  INITIAL_CUSTOMERS,
   INITIAL_REVIEWS,
   INITIAL_DISCOUNT_CODES,
-  SAMPLE_CUSTOMER
 } from '../data/initialData';
 
 export interface ToastMessage {
@@ -106,8 +103,6 @@ export interface StoreContextType {
   }) => Promise<Order | null>;
   updateOrderStatus: (orderId: string, status: OrderStatus, trackingNumber?: string, carrier?: string) => void;
   updatePaymentStatus: (orderId: string, status: PaymentStatus) => void;
-  recentOrder: Order | null;
-  setRecentOrder: (order: Order | null) => void;
 
   // Reviews
   reviews: Review[];
@@ -170,18 +165,25 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   // Persistence - Wishlist (array of product IDs)
   const [wishlist, setWishlist] = useState<string[]>(['sht-001', 'sht-002']);
 
-  // Persistence - Orders
-  const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
+  // Orders and customer records are loaded from authenticated server endpoints only.
+  const [orders, setOrders] = useState<Order[]>([]);
 
-  // Persistence - Customers
-  const [customers, setCustomers] = useState<Customer[]>(INITIAL_CUSTOMERS);
+  const [customers, setCustomers] = useState<Customer[]>([]);
 
   // Persistence - Reviews
   const [reviews, setReviews] = useState<Review[]>(INITIAL_REVIEWS);
 
   // Current User
-  const [currentUser, setCurrentUser] = useState<Customer>(SAMPLE_CUSTOMER);
-  const [recentOrder, setRecentOrder] = useState<Order | null>(null);
+  const [currentUser, setCurrentUser] = useState<Customer>({
+    id: '',
+    name: '',
+    email: '',
+    phone: '',
+    joinedDate: '',
+    totalOrders: 0,
+    totalSpent: 0,
+    status: 'active',
+  });
   const [appliedDiscount, setAppliedDiscount] = useState<DiscountCode | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -189,6 +191,10 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   useEffect(() => {
     setHasHydrated(true);
     try {
+      // Remove customer/order records written by older client-side demo versions.
+      localStorage.removeItem('shattaan_orders');
+      localStorage.removeItem('shattaan_customers');
+
       const savedCurrency = localStorage.getItem('shattaan_currency');
       const validCurrencies: CurrencyCode[] = ['USD', 'EUR', 'GBP', 'AED', 'CAD'];
       if (savedCurrency && validCurrencies.includes(savedCurrency as CurrencyCode)) {
@@ -225,11 +231,6 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         setProducts([...migrated, ...missingInitial]);
 
             }
-
-      const savedCustomers = localStorage.getItem('shattaan_customers');
-      if (savedCustomers) {
-        setCustomers(JSON.parse(savedCustomers));
-      }
 
       const savedReviews = localStorage.getItem('shattaan_reviews');
       if (savedReviews) {
@@ -271,17 +272,48 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       cancelled = true;
     };
   }, [hasHydrated, session?.user]);
-// Load orders from the real PostgreSQL database
-// Load orders from the real PostgreSQL database
 useEffect(() => {
   if (!hasHydrated) return;
-  if (!session?.user) return;
+
+  if (!session?.user) {
+    setOrders([]);
+    setCustomers([]);
+    setCurrentUser({
+      id: '',
+      name: '',
+      email: '',
+      phone: '',
+      joinedDate: '',
+      totalOrders: 0,
+      totalSpent: 0,
+      status: 'active',
+    });
+    return;
+  }
+
+  // Clear the previous account's in-memory records before loading this session.
+  setOrders([]);
+  setCustomers([]);
+  setCurrentUser({
+    id: '',
+    name: '',
+    email: '',
+    phone: '',
+    joinedDate: '',
+    totalOrders: 0,
+    totalSpent: 0,
+    status: 'active',
+  });
 
   let cancelled = false;
 
   const loadDatabaseOrders = async () => {
     try {
-      const response = await fetch('/api/orders/me', { cache: 'no-store' });
+      const isAdmin = session.user.role === 'ADMIN';
+      const response = await fetch(
+        isAdmin ? '/api/admin/orders' : '/api/orders/me',
+        { cache: 'no-store' }
+      );
       if (!response.ok) {
         throw new Error(`Orders API returned ${response.status}`);
       }
@@ -329,6 +361,19 @@ useEffect(() => {
       if (!cancelled) {
         setOrders(mappedOrders);
       }
+
+      if (isAdmin) {
+        const customersResponse = await fetch('/api/admin/customers', {
+          cache: 'no-store',
+        });
+        if (!customersResponse.ok) {
+          throw new Error(`Admin customers API returned ${customersResponse.status}`);
+        }
+        const adminCustomers: Customer[] = await customersResponse.json();
+        if (!cancelled) setCustomers(adminCustomers);
+      } else if (!cancelled) {
+        setCustomers([]);
+      }
     } catch (error) {
       console.error('Failed to load database orders:', error);
     }
@@ -339,7 +384,7 @@ useEffect(() => {
   return () => {
     cancelled = true;
   };
-}, [hasHydrated, session?.user]);
+  }, [hasHydrated, session?.user]);
   // Sync to local storage only after hydration
   // Load the signed-in customer's database profile
 useEffect(() => {
@@ -411,15 +456,6 @@ const databaseCustomer = await response.json();
   }, [wishlist, hasHydrated]);
 
   
-  useEffect(() => {
-    if (!hasHydrated) return;
-    try {
-      localStorage.setItem('shattaan_customers', JSON.stringify(customers));
-    } catch (e) {
-      console.error(e);
-    }
-  }, [customers, hasHydrated]);
-
   useEffect(() => {
     if (!hasHydrated) return;
     try {
@@ -926,7 +962,6 @@ const placeOrder = async (orderData: {
       totalSpent: prev.totalSpent + cartTotal,
     }));
 
-    setRecentOrder(newOrder);
     clearCart();
     setAppliedDiscount(null);
 
@@ -1024,8 +1059,8 @@ const placeOrder = async (orderData: {
   // Reset to initial sample data
   const resetToSampleData = () => {
     setProducts(INITIAL_PRODUCTS);
-    setOrders(INITIAL_ORDERS);
-    setCustomers(INITIAL_CUSTOMERS);
+    setOrders([]);
+    setCustomers([]);
     setReviews(INITIAL_REVIEWS);
     setCart([]);
     setWishlist(['sht-001', 'sht-002']);
@@ -1035,7 +1070,7 @@ const placeOrder = async (orderData: {
     localStorage.removeItem('shattaan_reviews');
     localStorage.removeItem('shattaan_cart');
     localStorage.removeItem('shattaan_wishlist');
-    addToast('info', 'Store Reset', 'Sample products, orders, and data restored.');
+    addToast('info', 'Store Reset', 'Sample products and reviews restored.');
   };
 
   return (
@@ -1088,8 +1123,6 @@ const placeOrder = async (orderData: {
         placeOrder,
         updateOrderStatus,
         updatePaymentStatus,
-        recentOrder,
-        setRecentOrder,
         reviews,
         getProductReviews,
         addReview,

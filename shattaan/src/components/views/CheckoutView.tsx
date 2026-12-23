@@ -39,17 +39,17 @@ export const CheckoutView: React.FC = () => {
   const router = useRouter();
 
   // Contact State
-  const [email, setEmail] = useState(currentUser.email || '');
-  const [phone, setPhone] = useState(currentUser.phone || '');
-  const [fullName, setFullName] = useState(currentUser.defaultAddress?.fullName || currentUser.name || '');
+  const [email, setEmail] = useState(currentUser.email || "");
+  const [phone, setPhone] = useState(currentUser.phone || "");
+  const [fullName, setFullName] = useState(currentUser.defaultAddress?.fullName || currentUser.name || "");
 
   // Shipping Address
-  const [addressLine1, setAddressLine1] = useState(currentUser.defaultAddress?.addressLine1 || '');
-  const [addressLine2, setAddressLine2] = useState(currentUser.defaultAddress?.addressLine2 || '');
-  const [city, setCity] = useState(currentUser.defaultAddress?.city || 'New York');
-  const [state, setState] = useState(currentUser.defaultAddress?.state || 'NY');
-  const [postalCode, setPostalCode] = useState(currentUser.defaultAddress?.postalCode || '10001');
-  const [country, setCountry] = useState(currentUser.defaultAddress?.country || 'United States');
+  const [addressLine1, setAddressLine1] = useState(currentUser.defaultAddress?.addressLine1 || "");
+  const [addressLine2, setAddressLine2] = useState(currentUser.defaultAddress?.addressLine2 || "");
+  const [city, setCity] = useState(currentUser.defaultAddress?.city || "");
+  const [state, setState] = useState(currentUser.defaultAddress?.state || "");
+  const [postalCode, setPostalCode] = useState(currentUser.defaultAddress?.postalCode || "");
+  const [country, setCountry] = useState(currentUser.defaultAddress?.country || "");
 
   // Shipping & Payment Method
   const [shippingMethod, setShippingMethod] = useState<'standard' | 'express' | 'overnight'>('standard');
@@ -62,18 +62,7 @@ export const CheckoutView: React.FC = () => {
   const [orderNotes, setOrderNotes] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const autofillDemoAddress = () => {
-    setFullName('Marcus Sterling');
-    setEmail('shattaan.1@gmail.com');
-    setPhone('+1 (555) 234-8900');
-    setAddressLine1('742 Evergreen Promenade, Penthouse 4B');
-    setAddressLine2('Skyline Tower');
-    setCity('New York');
-    setState('NY');
-    setPostalCode('10001');
-    setCountry('United States');
-    addToast('info', 'Address Filled', 'Sample luxury shipping profile loaded.');
-  };
+
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,7 +128,7 @@ setIsProcessing(false);
         console.error(err);
       }
 
-      router.push(`/order-success?id=${order.orderNumber}`);
+      router.push(`/account/orders/${encodeURIComponent(order.id)}`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }, 1200);
   };
@@ -175,16 +164,7 @@ setIsProcessing(false);
           </h1>
         </div>
 
-        {hasPhysicalItems && (
-          <button
-            type="button"
-            onClick={autofillDemoAddress}
-            className="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold rounded-xl border border-amber-300 flex items-center gap-1.5 transition-colors shadow-xs"
-          >
-            <Zap className="w-3.5 h-3.5" />
-            Autofill Test Address
-          </button>
-        )}
+
       </div>
 
       {/* Mixed Delivery Informational Clarity Section */}

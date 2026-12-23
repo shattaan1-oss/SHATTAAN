@@ -9,7 +9,7 @@ export async function GET() {
     if (!session?.user) {
       return NextResponse.json(
         { error: "Authentication required." },
-        { status: 401 }
+        { status: 401, headers: { "Cache-Control": "private, no-store" } }
       );
     }
 
@@ -18,7 +18,7 @@ export async function GET() {
     if (!customerId) {
       return NextResponse.json(
         { error: "No customer account is linked to this user." },
-        { status: 404 }
+        { status: 404, headers: { "Cache-Control": "private, no-store" } }
       );
     }
 
@@ -34,20 +34,23 @@ export async function GET() {
     if (!customer) {
       return NextResponse.json(
         { error: "Customer account not found." },
-        { status: 404 }
+        { status: 404, headers: { "Cache-Control": "private, no-store" } }
       );
     }
 
-    return NextResponse.json({
-      ...customer,
-      totalSpent: Number(customer.totalSpent),
-    });
+    return NextResponse.json(
+      {
+        ...customer,
+        totalSpent: Number(customer.totalSpent),
+      },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (error) {
     console.error("Failed to load customer profile:", error);
 
     return NextResponse.json(
       { error: "Failed to load customer profile." },
-      { status: 500 }
+      { status: 500, headers: { "Cache-Control": "private, no-store" } }
     );
   }
 }
